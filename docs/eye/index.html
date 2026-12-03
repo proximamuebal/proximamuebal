@@ -3,34 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Witness · desv</title>
+<title>Crimson Eye · desv</title>
 <style>
-  :root { color-scheme: dark; background: #0c090e; color: #cec1cb; font-family: system-ui, sans-serif; }
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080608; color: #decfd7; }
   * { box-sizing: border-box; }
-  body { min-height: 100svh; margin: 0; display: grid; place-items: center; }
-  main { width: min(100%, 1030px, calc((100svh - 92px) * 1.64)); padding: 14px; }
-  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  header { padding: 0 0 10px; }
-  footer { padding: 10px 0 0; flex-wrap: wrap; }
-  h1 { margin: 0; color: #eee5eb; font: 400 clamp(18px, 3vw, 25px) Georgia, serif; }
-  small, button, a { font: 11px/1.35 ui-monospace, monospace; }
-  small { color: #a89ca8; }
-  a { color: #beacb9; }
-  canvas { display: block; width: 100%; height: auto; background: #100b13; }
-  button { padding: 6px 9px; color: #d6c6d1; background: #151018; border: 1px solid #554450; cursor: pointer; }
+  body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
+  main { width: min(100%, 1030px, max(550px, calc((100svh - 92px) * 1.56))); padding: 12px; }
+  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; }
+  footer { flex-wrap: wrap; }
+  h1 { margin: 0; font: 400 clamp(18px, 3vw, 24px) Georgia, serif; }
+  button, a, small { color: #c3aebc; font: 11px/1.35 ui-monospace, monospace; }
+  button { padding: 6px 9px; background: #120b11; border: 1px solid #55404e; cursor: pointer; }
   button:focus-visible, a:focus-visible { outline: 2px solid #c19cae; outline-offset: 3px; }
+  .stage { position: relative; aspect-ratio: 14 / 9; background: #0c080c; }
+  canvas, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage img { pointer-events: none; }
+  .stage[data-live] img { visibility: hidden; }
   .compact main { width: 100%; padding: 6px; }
   .compact #pop, .compact header a { display: none; }
-  @media (max-width: 580px) { main { width: 100%; padding: 8px; } }
+  @media (max-width: 580px) { main { padding: 8px; } }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>The Witness</h1>
-    <a href="https://github.com/proximamuebal">desv ↗</a>
-  </header>
-  <canvas id="eye" width="948" height="594" role="img" aria-label="Silver and burgundy ASCII eye that follows your pointer"></canvas>
+  <header><h1>Crimson Eye</h1><a href="https://github.com/proximamuebal">desv ↗</a></header>
+  <div class="stage" id="stage" role="img" aria-label="Crimson ASCII eye">
+    <canvas id="eye" width="840" height="540" aria-hidden="true"></canvas>
+    <img id="loop" alt="" width="840" height="540">
+  </div>
   <footer>
     <small id="state">Move your pointer or touch the eye</small>
     <div><button id="blink" type="button">Blink</button> <button id="pop" type="button">Small window ↗</button></div>
@@ -39,228 +39,152 @@
 <script>
 'use strict';
 
-const canvas = document.getElementById('eye');
-const context = canvas.getContext('2d', {alpha: false});
-const columns = 158, rows = 66, cellWidth = 6, cellHeight = 9;
-const glyphs = '.:i+x*#A@';
-const colors = [
-  '#341c2c', '#61233b', '#8e3b58', '#bb5878', '#d4859f',
-  '#69555f', '#928292', '#b6a4b2', '#dccbd6', '#f7e9ef'
-];
-
-const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const bell = x => Math.exp(-x * x);
-
-function hash(x, y) {
-  let bits = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
-  bits = Math.imul(bits ^ (bits >>> 13), 1274126177);
-  return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
-}
-
-function noise(x, y) {
-  const i = Math.floor(x), j = Math.floor(y);
-  const a = smooth(x - i), b = smooth(y - j);
-  return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b);
-}
-
-const atlas = document.createElement('canvas');
-atlas.width = colors.length * cellWidth;
-atlas.height = glyphs.length * cellHeight;
-const letters = atlas.getContext('2d');
-letters.font = 'bold 9px "DejaVu Sans Mono", "Courier New", monospace';
-letters.textBaseline = 'alphabetic';
-for (const [colorIndex, color] of colors.entries()) {
-  letters.fillStyle = color;
-  for (const [index, letter] of [...glyphs].entries()) {
-    letters.fillText(letter, colorIndex * cellWidth, index * cellHeight + 7);
-  }
-}
-
-function glyph(target, px, py, color, index) {
-  target.drawImage(atlas, color * cellWidth, index * cellHeight, cellWidth, cellHeight,
-    px, py, cellWidth, cellHeight);
-}
-
-const background = document.createElement('canvas');
-background.width = canvas.width;
-background.height = canvas.height;
-const backdrop = background.getContext('2d');
-const shade = backdrop.createRadialGradient(473, 298, 29, 473, 298, 550);
-shade.addColorStop(0, '#0b080d');
-shade.addColorStop(0.65, '#100b13');
-shade.addColorStop(1, '#1b121c');
-backdrop.fillStyle = shade;
-backdrop.fillRect(0, 0, canvas.width, canvas.height);
-
-const radius = 1.36;
-const cells = Array.from({length: columns * rows}, (_, index) => {
-  const col = index % columns, row = Math.floor(index / columns);
-  const px = col * cellWidth, py = row * cellHeight;
-  const x = (px + 3 - 474) / 426;
-  const y = (py + 4.5 - 294) / 426;
-  const arc = Math.max(0, 1 - x * x);
-  const mid = 0.145 * x + 0.023 + 0.045 * x * x;
-  const detail = noise(x * 13 + 19, y * 24);
-  const top = mid - 0.565 * arc ** 0.81 * (1 - 0.26 * x);
-  const bottom = mid + 0.495 * arc ** 0.84 * (1 + 0.33 * x);
-  const fault = (detail - 0.5) * 0.019;
-  const random = hash(col + 341, row + 81);
-  const outer = noise(x * 7.7 + 4, y * 8.5 + 2);
-  const grain = noise(x * 28 + 9, y * 48 + 11);
-  const lowerLeft = bell((x + 0.72) / 0.37) *
-    bell((y - (0.50 - 0.24 * (x + 0.73))) / 0.112) * (0.58 + 0.70 * outer);
-  const rightCrease = bell((x - 0.80) / 0.33) *
-    bell((y - top + 0.12 + 0.013 * Math.sin(x * 28)) / 0.048);
-  const crease = bell((y - top + 0.089) / 0.053) * bell((x + 0.27) / 0.88);
-  const lowLid = bell((y - bottom - 0.088) / 0.067) * bell((x + 0.28) / 0.86);
-  const gap = Math.min(Math.abs(y - top), Math.abs(y - bottom));
-  const trace = lowerLeft * 0.96 + rightCrease * 0.37 + crease * 0.15 + lowLid * 0.18
-    + Math.max(0, grain + outer * 0.80 - 1.06) * 0.89;
-  const texture = trace * (1 - 0.89 * bell(gap / 0.032));
-  if ((Math.abs(x) >= 1 || y <= top + fault || y >= bottom + fault)
-      && texture > 0.23 + random * 0.15) {
-    const spark = texture + 0.18 * grain;
-    const silver = spark > 0.66 || (grain > 0.61 && random > 0.36 && outer > 0.53);
-    const color = silver ? (spark > 0.74 ? 9 : 8) : Math.round(clamp(spark * 6 - 1, 0, 4));
-    glyph(backdrop, px, py, color, Math.round(clamp(spark * 1.1 + random * 0.14) * 8));
-  }
-
-  return {x, y, px, py, mid, top: top + fault, bottom: bottom + fault, random, detail,
-    grain, outer, sx: x / radius, sy: y / radius,
-    sz: Math.sqrt(Math.max(0, 1 - (x * x + y * y) / (radius * radius)))};
-});
-
-function paint(gazeX, gazeY, opening) {
-  context.drawImage(background, 0, 0);
-  const ax = (gazeX - 0.035) / radius, ay = (gazeY + 0.043) / radius;
-  const az = Math.sqrt(1 - ax * ax - ay * ay);
-  const horizontal = Math.hypot(ax, az);
-  const ux = az / horizontal, uz = -ax / horizontal;
-  const vx = ay * uz, vy = horizontal, vz = -ay * ux;
-  const irisCos = Math.cos(0.56);
-  const pupilAngle = 0.268 + 0.027 * smooth(Math.hypot(gazeX, gazeY) / 0.6);
-  const pupilCos = Math.cos(pupilAngle);
-  const highlightX = gazeX * 0.96 - 0.125, highlightY = gazeY * 0.94 - 0.185;
-  for (const cell of cells) {
-    const {x, y, px, py, mid, top, bottom, random, detail, grain, outer, sx, sy, sz} = cell;
-    if (Math.abs(x) >= 1) continue;
-    const upper = mix(mid, top, opening), lower = mix(mid, bottom, opening);
-    const edge = Math.min(y - upper, lower - y);
-    if (opening < 1 && y > top && y < bottom && edge < 0) {
-      // The descending upper lid is dark, with a thin strip of texture at its rim.
-      if (edge < -0.035 || opening < 0.14) continue;
-      if (outer + random > 1.03) glyph(context, px, py, 1, 3);
-      continue;
-    }
-    if (edge <= 0) continue;
-
-    const dot = sx * ax + sy * ay + sz * az;
-    let color, mark;
-    if (dot > pupilCos) {
-      const first = 1 - ((x - highlightX) / 0.035) ** 2 - ((y - highlightY) / 0.052) ** 2;
-      const second = 1 - ((x - highlightX - 0.24) / 0.026) ** 2 - ((y - highlightY - 0.188) / 0.03) ** 2;
-      if (first < 0 && second < 0) continue;
-      color = first >= 0 ? (first > 0.32 ? 9 : 7) : 5;
-      mark = first > 0 ? 2 : 0;
-    } else if (dot > irisCos) {
-      const angle = Math.atan2(sx * vx + sy * vy + sz * vz, sx * ux + sz * uz);
-      const ring = Math.acos(clamp(dot, -1, 1)) / 0.56;
-      if (ring > 0.974 + 0.009 * grain) continue;
-
-      const fiber = Math.sin(angle * 62 + Math.sin(angle * 13) * 1.7 + ring * 9 + 1.1 * grain);
-      const fine = Math.sin(angle * 137 + ring * 17 + Math.sin(angle * 29) * 2.4);
-      const bands = Math.sin(ring * 33 + Math.sin(angle * 31) * 1.6);
-      const pigment = 0.35 * fiber + 0.24 * fine + 0.16 * bands
-        + 0.28 * (grain - 0.5) + 0.40 * (random - 0.5);
-      const gleam = 0.17 * outer + 0.07 * (1 - y) + 0.12 * detail;
-      if (pigment > 0.028) {
-        color = Math.round(clamp(3.50 - pigment * 2.45 + gleam, 1, 4));
-        mark = Math.round(clamp(4.7 + random * 4 - pigment * 2, 1, 8));
-      } else {
-        color = pigment < -0.12 || random > 0.52 ? 9 : 8;
-        mark = 3 + Math.floor(random * 6);
-      }
-    } else {
-      const limbus = (irisCos - dot) / 0.017;
-      if (limbus < 0.88 + 0.33 * grain) continue;
-
-      const light = clamp(0.97 - 0.54 * Math.abs(x) ** 4 - 0.17 * y + 0.21 * outer
-        - 0.17 * bell(edge / 0.045));
-      const grainCut = smooth(edge / 0.045);
-      if (random > light * 0.42 + 0.51 * grainCut + 0.24 * detail) continue;
-      color = Math.round(clamp(6 + 3.2 * light + random * 0.80, 5, 9));
-      mark = Math.round(clamp((light - 0.34) * 10 + (random - 0.5) * 3, 0, 8));
-    }
-    if (random < 0.60 && edge < 0.013) continue;
-    glyph(context, px, py, color, mark);
-  }
-}
-
-// Holds between quick saccades keep the gaze readable at profile size.
-const poses = [
-  [0, -0.45, -0.14], [0.88, -0.47, -0.29], [2.4, -0.04, 0.06],
-  [4.42, 0.58, -0.12], [5.82, 0.64, -0.25], [7.05, 0.27, 0.13],
-  [7.92, -0.45, -0.14], [8.6, -0.45, -0.14]
-];
-
-function idle(t) {
-  const cycle = t % 8.6;
-  const next = poses.findIndex(([time]) => time > cycle);
-  const [start, x, y] = poses[next - 1];
-  const [end, targetX, targetY] = poses[next];
-  const ease = smooth((cycle - end + Math.min(0.22, end - start)) / 0.22);
-  return [mix(x, targetX, ease), mix(y, targetY, ease)];
-}
-
-function blink(phase) {
-  if (phase < 0 || phase >= 0.27) return 1;
-  return phase < 0.095 ? mix(1, 0.014, smooth(phase / 0.095))
-    : mix(0.014, 1, smooth((phase - 0.095) / 0.175));
-}
-
+const pinned = 'https://raw.githubusercontent.com/proximamuebal/proximamuebal/main';
 const params = new URLSearchParams(location.search);
 const key = params.get('key');
 const desktop = !!key && location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const local = file => '/' + file + '?key=' + encodeURIComponent(key);
+const canvas = document.getElementById('eye');
+const stage = document.getElementById('stage');
 const state = document.getElementById('state');
-let targetX = 0, targetY = 0, gazeX = 0, gazeY = 0;
-let lastPointer = -Infinity, manualBlink = -Infinity;
-let lastFrame = 0, paintedX, paintedY, paintedOpening;
-
+const idleImage = document.getElementById('loop');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const centers = [[104, 68], [118, 68], [131, 66], [149, 65], [165, 65], [174, 66], [180, 79], [181, 96], [180, 108], [172, 124], [157, 129], [140, 134], [130, 135], [122, 128], [114, 106], [111, 96], [135, 86], [140, 88], [171, 115], [158, 103], [139, 92], [104, 107], [119, 78], [144, 61], [153, 59], [173, 83], [153, 119], [129, 114], [111, 113], [125, 105], [112, 127], [107, 135], [101, 64]];
+const blinkFrames = 7;
+const columns = 6, tileWidth = 560, tileHeight = 360;
+const neutral = [140, 88];
+let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity;
+let renderer;
 if (params.has('compact') || location.hash === '#compact') document.body.classList.add('compact');
 
-function aim(x, y) {
-  const bounds = canvas.getBoundingClientRect();
-  const relativeX = (x - bounds.left) / bounds.width * 2 - 1;
-  const relativeY = (y - bounds.top) / bounds.height * 2 - 1;
-  const limit = Math.max(1, Math.hypot(relativeX, relativeY));
-  targetX = 0.71 * relativeX / limit;
-  targetY = 0.52 * relativeY / limit;
-  lastPointer = performance.now();
+const atlas = new Image();
+atlas.crossOrigin = 'anonymous';
+atlas.onload = () => { renderer = makeRenderer(); };
+atlas.onerror = () => { state.textContent = 'Pointer mode could not load'; };
+atlas.src = desktop ? local('crimson-poses.webp') : pinned + '/docs/eye/crimson-poses.webp';
+if (!reduced.matches) {
+  idleImage.src = desktop ? local('crimson-eye-loop.webp') : pinned + '/assets/crimson-eye-loop.webp';
+  idleImage.onerror = () => { idleImage.hidden = true; };
 }
 
-window.addEventListener('pointermove', event => aim(event.clientX, event.clientY), {passive: true});
-window.addEventListener('pointerdown', event => aim(event.clientX, event.clientY), {passive: true});
-document.getElementById('blink').onclick = () => { manualBlink = performance.now() / 1000; };
+function makeRenderer() {
+  const gl = canvas.getContext('webgl', {alpha: false});
+  if (!gl) {
+    const context = canvas.getContext('2d');
+    return (_, first, second, blend) => {
+      const pose = blend < 0.5 ? first : second;
+      context.drawImage(atlas, pose % columns * tileWidth, Math.floor(pose / columns) * tileHeight,
+        tileWidth, tileHeight, 0, 0, canvas.width, canvas.height);
+    };
+  }
+  const compile = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    return shader;
+  };
+  const vertex = compile(gl.VERTEX_SHADER, `
+    attribute vec2 position;
+    varying vec2 uv;
+    void main() {
+      uv = vec2((position.x + 1.) * .5, (1. - position.y) * .5);
+      gl_Position = vec4(position, 0., 1.);
+    }`);
+  const fragment = compile(gl.FRAGMENT_SHADER, `
+    precision highp float;
+    uniform sampler2D frames;
+    uniform vec2 region;
+    uniform vec2 firstTile, secondTile;
+    uniform vec2 firstShift, secondShift;
+    uniform float weight;
+    varying vec2 uv;
+
+    vec3 pose(vec2 tile, vec2 shift) {
+      // Preserve the skin and lids while aligning nearby recorded pupils.
+      float x = 2. * uv.x - 1.;
+      float arc = sqrt(max(0., 1. - 1.2 * x * x));
+      float middle = .48 + .11 * x;
+      float aperture = min(uv.y - (middle - .30 * arc), (middle + .29 * arc) - uv.y);
+      vec2 p = clamp(uv + shift * smoothstep(.015, .18, aperture), .0015, .9985);
+      return texture2D(frames, tile + region * p).rgb;
+    }
+    void main() {
+      gl_FragColor = vec4(mix(pose(firstTile, firstShift), pose(secondTile, secondShift), weight), 1.);
+    }`);
+  const program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const position = gl.getAttribLocation(program, 'position');
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+
+  const region = [tileWidth / atlas.width, tileHeight / atlas.height];
+  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight']
+    .map(name => [name, gl.getUniformLocation(program, name)]));
+  gl.uniform2fv(uniforms.region, region);
+  function source(index, point, tile, shift) {
+    gl.uniform2f(tile, index % columns * region[0], Math.floor(index / columns) * region[1]);
+    const [x,y] = centers[index] ?? point;
+    gl.uniform2f(shift, (x - point[0]) / 280, (y - point[1]) / 180);
+  }
+  return (point, first, second, blend) => {
+    source(first, point, uniforms.firstTile, uniforms.firstShift);
+    source(second, point, uniforms.secondTile, uniforms.secondShift);
+    gl.uniform1f(uniforms.weight, blend);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+}
+
+function pick(point) {
+  const best = centers.map(([x, y], i) => ({i, d: (x - point[0]) ** 2 + (y - point[1]) ** 2}))
+    .sort((a, b) => a.d - b.d).slice(0, 2);
+  return [best[0].i, best[1].i, best[0].d / Math.max(1, best[0].d + best[1].d)];
+}
+
+function aim(x, y) {
+  const box = stage.getBoundingClientRect();
+  const dx = (x - box.left) / box.width * 2 - 1;
+  const dy = (y - box.top) / box.height * 2 - 1;
+  const limit = Math.max(1, Math.hypot(dx, dy));
+  target = [140 + 38 * dx / limit, 89 + 40 * dy / limit];
+  lastMotion = performance.now();
+}
+
+window.addEventListener('pointermove', e => aim(e.clientX, e.clientY), {passive: true});
+window.addEventListener('pointerdown', e => aim(e.clientX, e.clientY), {passive: true});
+document.getElementById('blink').onclick = () => { lastBlink = performance.now(); };
 document.getElementById('pop').onclick = () => {
   const url = new URL(location.href);
   url.hash = 'compact';
-  if (!window.open(url.href, 'crimson_eye', 'popup,width=560,height=490,resizable=yes')) {
+  if (!window.open(url.href, 'crimson_eye', 'popup,width=560,height=434,resizable=yes')) {
     state.textContent = 'Allow popups to open the small window';
   }
 };
 
 if (desktop) {
   state.textContent = 'Desktop pointer';
-  let readingPointer = false;
+  let pending = false;
   setInterval(async () => {
-    if (readingPointer) return;
-    readingPointer = true;
+    if (pending) return;
+    pending = true;
     try {
-      const response = await fetch('/cursor?key=' + encodeURIComponent(key), {cache: 'no-store'});
-      if (!response.ok) throw new Error('Pointer unavailable');
+      const response = await fetch(local('cursor'), {cache:'no-store'});
+      if (!response.ok) throw Error('Pointer unavailable');
       const {x, y} = await response.json();
       const border = Math.max(0, (outerWidth - innerWidth) / 2);
       const chrome = Math.max(0, outerHeight - innerHeight - border);
@@ -269,33 +193,33 @@ if (desktop) {
     } catch {
       state.textContent = 'Desktop pointer unavailable';
     } finally {
-      readingPointer = false;
+      pending = false;
     }
   }, 35);
 }
 
-function frame(ms) {
+let previous = 0;
+function frame(time) {
   requestAnimationFrame(frame);
-  if (ms - lastFrame < 14) return;
-  const dt = Math.min(0.1, (ms - lastFrame) / 1000);
-  const t = ms / 1000;
-  lastFrame = ms;
-  if (!desktop && ms - lastPointer > 2700) {
-    [targetX, targetY] = reducedMotion.matches ? [0, 0] : idle(t);
+  const dt = Math.min(96, time - previous);
+  previous = time;
+  if (!renderer) return;
+  const blink = Math.floor((time - lastBlink) / 45);
+  const blinking = blink >= 0 && blink < blinkFrames;
+  const following = desktop || time - lastMotion < 3500;
+  const live = following || blinking || reduced.matches || !idleImage.naturalWidth;
+  stage.toggleAttribute('data-live', live);
+  if (!live) return;
+  const next = following ? target : neutral;
+  const easing = 1 - Math.exp(-dt / 58);
+  current = current.map((value, i) => value + (next[i] - value) * easing);
+  if (blinking) {
+    const index = centers.length + blink;
+    renderer(current, index, index, 0);
+  } else {
+    renderer(current, ...pick(current));
   }
-  const response = 1 - Math.exp(-dt * 22);
-  gazeX = mix(gazeX, targetX, response);
-  gazeY = mix(gazeY, targetY, response);
-  const automatic = reducedMotion.matches ? 1 : blink((t % 8.6) - 6.37);
-  const opening = Math.min(automatic, blink(t - manualBlink));
-  if (Math.hypot(gazeX - paintedX, gazeY - paintedY) < 0.0015 && opening === paintedOpening) return;
-  paint(gazeX, gazeY, opening);
-  paintedX = gazeX;
-  paintedY = gazeY;
-  paintedOpening = opening;
 }
-
-paint(0, 0, 1);
 requestAnimationFrame(frame);
 </script>
 </body>

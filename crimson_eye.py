@@ -9,9 +9,12 @@ try:
     ctypes.windll.user32.SetProcessDPIAware()
 except Exception:
     pass
-HTML = Path(__file__).with_name("docs").joinpath("eye","index.html").read_text(encoding="utf-8")
-# The desktop companion has no external font or network dependency.
-HTML = HTML.replace('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;family=Pirata+One&amp;display=swap">','')
+ROOT = Path(__file__).resolve().parent
+HTML = (ROOT / "docs" / "eye" / "index.html").read_bytes()
+ASSETS = {
+    "/crimson-poses.webp": ROOT / "docs" / "eye" / "crimson-poses.webp",
+    "/crimson-eye-loop.webp": ROOT / "assets" / "crimson-eye-loop.webp",
+}
 token = secrets.token_urlsafe(24)
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_): pass
@@ -20,7 +23,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}" or parse_qs(path.query).get("key") != [token]:
             self.send_error(403); return
         if path.path == "/":
-            body = HTML.encode("utf-8"); typ = "text/html; charset=utf-8"
+            body = HTML; typ = "text/html; charset=utf-8"
+        elif path.path in ASSETS:
+            try:
+                body = ASSETS[path.path].read_bytes()
+            except OSError:
+                self.send_error(404); return
+            typ = "image/webp"
         elif path.path == "/cursor":
             point = wintypes.POINT()
             if not ctypes.windll.user32.GetCursorPos(ctypes.byref(point)):
