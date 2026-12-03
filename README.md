@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="./assets/nocturne.svg" width="100%" alt="proxx1ma — Nocturne, cold stone, silver and burgundy lycoris" />
+<img src="./assets/nocturne.svg" width="100%" alt="desv — Nocturne, cold stone, silver and burgundy lycoris" />
 
-<img src="./assets/witness.svg" width="100%" alt="The Witness — silver and burgundy spherical ASCII eye, blinking" />
+<a href="https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html"><img src="./assets/witness.svg" width="100%" alt="The Witness — moving ASCII eye; click for interactive mode" /></a>
 
 <sub>THE WITNESS / 12,432 GLYPHS</sub>
 
-**[INTERACTIVE EYE](https://proximamuebal.github.io/proximamuebal/eye/)** · [Standalone HTML](https://raw.githubusercontent.com/proximamuebal/proximamuebal/main/docs/eye/index.html) · **[WINDOWS DESKTOP MODE](./DESKTOP.md)**
+**[ENTER THE EYE ↗](https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html)** · [GitHub Pages](https://proximamuebal.github.io/proximamuebal/eye/) · [Windows desktop mode](./DESKTOP.md)
 
-<sub>Browser: local pointer. Windows: desktop-wide pointer. No camera, no recording. Hosted demo requires Pages.</sub>
+<sub>Move your pointer anywhere in the demo. Browser tracks within the page; Windows mode tracks across the desktop. Preview served via raw.githack.com; no camera or recording.</sub>
 
 <img src="./assets/lycoris-divider.svg" width="100%" alt="" />
 
@@ -52,4 +52,4 @@ I build practical systems for automation, API integrations, data reconciliation 
   <img src="./assets/contributions-light.svg" width="100%" alt="Animated contribution calendar" />
 </picture>
 
-<div align="center"><sub>PROXX1MA &nbsp; / &nbsp; NOTHING WITHOUT INTENT</sub></div>
+<div align="center"><sub>DESV &nbsp; / &nbsp; NOTHING WITHOUT INTENT</sub></div>

@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THE WITNESS</title><style>:root{color-scheme:dark;font-family:Georgia,serif;background:#080809;color:#c3c0c5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 30% 5%,#232229,#080809 70%)}main{width:min(920px,100%);padding:12px}.plate{border:1px solid #444149;background:#0d0c0f;padding:5px;box-shadow:0 0 0 3px #050506}header,footer{display:flex;justify-content:space-between;align-items:center;padding:8px;gap:8px}h1{font:normal clamp(17px,3vw,26px) Georgia,serif;letter-spacing:.07em;margin:0;color:#d9d7db}small{font:11px monospace;letter-spacing:.12em;color:#9e98a4}canvas{display:block;width:100%;height:auto;aspect-ratio:840/592;image-rendering:pixelated;background:#050506}button{background:#151318;border:1px solid #4d4149;color:#ccc8ce;padding:7px 10px;font:11px monospace;cursor:pointer}button:focus-visible{outline:2px solid #a68b99}p{font:11px/1.5 monospace;color:#aaa5ae;margin:10px 0 0}.compact main{padding:3px}.compact p,.compact button#pop{display:none}.compact header,.compact footer{padding:5px}</style>
-<body><main><div class="plate"><header><h1>The Witness</h1><small>NOCTURNE / I</small></header><canvas id="eye" width="840" height="592" role="img" aria-label="Crimson ASCII eye following the pointer"></canvas><footer><small id="state">Local gaze</small><div><button id="blink">BLINK</button> <button id="pop">SMALL WINDOW ↗</button></div></footer></div><p id="help">Move the pointer anywhere on this page. In the small window, tracking remains local to that window. Use the Windows companion for desktop-wide tracking. No camera, no recording.</p></main><script>
+<body><main><div class="plate"><header><h1>desv / the witness</h1><small>NOCTURNE / II</small></header><canvas id="eye" width="840" height="592" role="img" aria-label="Crimson ASCII eye following the pointer"></canvas><footer><small id="state">Local gaze</small><div><button id="blink">BLINK</button> <button id="pop">SMALL WINDOW ↗</button></div></footer></div><p id="help">Move the pointer anywhere on this page. In the small window, tracking remains local to that window. Use the Windows companion for desktop-wide tracking. No camera, no recording.</p></main><script>
 /* ENGINE START */
+
 
 const W=168,H=74,CW=5,CH=8,WIDTH=W*CW,HEIGHT=H*CH;
 const palette=['#050506','#0e0d10','#1b191e','#29262d','#3b1725','#572336','#762c44','#965064','#55525a','#85818a','#b5b2b9','#d5d3d9','#f0eff1'];
@@ -13,13 +14,13 @@ function gaze(dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return [0,0];
 function pupilSize(dx,dy){return .32+.105*clamp(Math.hypot(dx,dy)/.50)}
 function openness(t){let p=((t%9.4)+9.4)%9.4;for(const [start,len] of [[3.52,.38],[7.9,.30],[8.46,.25]])if(p>=start&&p<=start+len){let q=(p-start)/len;return q<.38?mix(1,.018,q/.38):mix(.018,1,(q-.38)/.62)}return 1}
 function sphere(x,y,gx,gy){const R=1.04,sx=x/R,sy=y/R,sz=Math.sqrt(Math.max(0,1-sx*sx-sy*sy)),ax=(gx-.045)/R,ay=(gy+.025)/R,az=Math.sqrt(Math.max(0,1-ax*ax-ay*ay));const norm=Math.hypot(az,ax),ux=az/norm,uz=-ax/norm,vx=ay*uz,vy=az*ux-ax*uz,vz=-ay*ux;const dot=clamp(sx*ax+sy*ay+sz*az,-1,1);return {angle:Math.acos(dot),theta:Math.atan2(sx*vx+sy*vy+sz*vz,sx*ux+sz*uz),shade:sz}}
-function sample(c,r,gx=0,gy=0,open=1){
+function sample(c,r,gx=0,gy=0,open=1,mode='full'){
  const x=(c-83.5)/76,y=(r-36.5)/47,a=aperture(x),mid=a.mid+.035,top=mix(mid,a.top,open),bot=mix(mid,a.bottom,open),f=hash(c+193,r+17),n=noise(x*9+2,y*10),n2=noise(x*22,y*21+5),edge=Math.min(y-top,bot-y);
  let tone,density;
  if(Math.abs(a.u)<1&&edge>0){
    const {angle,theta,shade}=sphere(x,y,gx,gy),ring=angle/.86,pupil=pupilSize(gx,gy);
    let rays=.5+.5*Math.sin(theta*52+2.7*Math.sin(theta*13)+ring*15+2.8*noise(theta*12,ring*13)),streak=.5+.5*Math.sin(theta*103+ring*21+noise(theta*37,ring*5)*5);
-   if(angle<pupil){tone=0;density=0;let ix=x-gx+.045,iy=y-gy-.025,shine=Math.max(0,1-Math.hypot(ix+.09,iy+.17)/.083,.55*(1-Math.hypot(ix-.17,iy+.025)/.056));if(shine>.13){tone=shine>.70?11:shine>.38?10:8;density=clamp(shine*.85+f*.14)}}
+   if(mode==='sclera'){let light=clamp(shade*.88+.20*n-.25*Math.abs(x));tone=Math.round(mix(8,12,light));density=clamp(.55+light*.43+f*.12)}else if(angle<pupil){tone=0;density=0;let ix=x-gx+.045,iy=y-gy-.025,shine=Math.max(0,1-Math.hypot(ix+.09,iy+.17)/.083,.55*(1-Math.hypot(ix-.17,iy+.025)/.056));if(shine>.13){tone=shine>.70?11:shine>.38?10:8;density=clamp(shine*.85+f*.14)}}
    else if(ring<1){
      let pigment=clamp(.45*rays+.32*streak+.19*n2+.12*Math.sin(ring*23)),red=pigment>.56;
      if(ring>.955||angle<pupil+.024){tone=1;density=.08+f*.12}
@@ -39,18 +40,22 @@ function sample(c,r,gx=0,gy=0,open=1){
  return [tone,Math.round(clamp(density*clamp(1.09-.29*Math.abs(x)**3-.15*Math.abs(y)**3))*(glyphs.length-1))];
 }
 function grid(gx=0,gy=0,open=1){return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>sample(c,r,gx,gy,open)))}
+
+const gazeStops=[[0,0],[.31,-.27],[.46,.12],[-.35,.27],[-.29,-.29],[0,0]];
+function idleGaze(t){let z=((t%13)+13)%13/13*(gazeStops.length-1),i=Math.min(gazeStops.length-2,Math.floor(z)),p=z-i;let s=clamp((p-.64)/.28);s=s*s*(3-2*s);return [mix(gazeStops[i][0],gazeStops[i+1][0],s),mix(gazeStops[i][1],gazeStops[i+1][1],s)]}
+function stepGaze(x,y,tx,ty,dt){let a=1-Math.exp(-clamp(dt,0,.1)*(Math.hypot(tx-x,ty-y)>.18?26:13));return [mix(x,tx,a),mix(y,ty,a)]}
 /* ENGINE END */
 const canvas=document.getElementById('eye'),ctx=canvas.getContext('2d',{alpha:false}),state=document.getElementById('state');
 const tiles=document.createElement('canvas');tiles.width=palette.length*CW;tiles.height=glyphs.length*CH;
 const tc=tiles.getContext('2d');tc.font='8px monospace';tc.textBaseline='top';
 for(let p=0;p<palette.length;p++)for(let d=0;d<glyphs.length;d++){tc.fillStyle=palette[p];tc.fillText(glyphs[d],p*CW,d*CH);}
-let tx=0,ty=0,gx=0,gy=0,last=0,manual=-1000,globalMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname),polling=false;
+let tx=0,ty=0,gx=0,gy=0,last=0,manual=-1000,lastPointer=-10000,globalMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname),polling=false;
 if(new URLSearchParams(location.search).has('compact'))document.body.classList.add('compact');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function target(x,y){let b=canvas.getBoundingClientRect();[tx,ty]=gaze((x-(b.left+b.width/2))/Math.max(1,b.width*.52),(y-(b.top+b.height/2))/Math.max(1,b.height*.65))}
+function target(x,y){lastPointer=performance.now();let b=canvas.getBoundingClientRect();[tx,ty]=gaze((x-(b.left+b.width/2))/Math.max(1,b.width*.52),(y-(b.top+b.height/2))/Math.max(1,b.height*.65))}
 window.addEventListener('pointermove',e=>target(e.clientX,e.clientY),{passive:true});window.addEventListener('pointerdown',e=>target(e.clientX,e.clientY),{passive:true});
 document.getElementById('blink').onclick=()=>manual=performance.now()/1000;
 document.getElementById('pop').onclick=()=>{let u=new URL(location.href);u.searchParams.set('compact','1');const w=window.open(u.href,'crimson_eye','popup,width=560,height=490,resizable=yes');if(!w)state.textContent='Allow popups';};
 if(globalMode){state.textContent='Desktop gaze';document.getElementById('help').textContent='Desktop pointer tracking stays on this computer.';setInterval(async()=>{if(polling)return;polling=true;try{const res=await fetch('/cursor?key='+encodeURIComponent(new URLSearchParams(location.search).get('key')||''),{cache:'no-store'});if(!res.ok)throw Error();const {x,y}=await res.json();const bx=Math.max(0,(outerWidth-innerWidth)/2),by=Math.max(0,outerHeight-innerHeight-bx);target(x-screenX-bx,y-screenY-by);state.textContent='Desktop gaze'}catch{state.textContent='Bridge offline'}finally{polling=false}},35)}
-function frame(ms){requestAnimationFrame(frame);if(ms-last<32)return;last=ms;let t=ms/1000;gx+=(tx-gx)*.19;gy+=(ty-gy)*.19;let op=reduced?1:openness(t),k=t-manual;if(k>=0&&k<.40)op=Math.min(op,k<.15?mix(1,.018,k/.15):mix(.018,1,(k-.15)/.25));ctx.fillStyle=palette[0];ctx.fillRect(0,0,WIDTH,HEIGHT);for(let r=0;r<H;r++)for(let c=0;c<W;c++){const [p,d]=sample(c,r,gx,gy,op);if(d)ctx.drawImage(tiles,p*CW,d*CH,CW,CH,c*CW,r*CH,CW,CH)}}requestAnimationFrame(frame);
+function frame(ms){requestAnimationFrame(frame);if(ms-last<16)return;const dt=Math.min(.1,(ms-last)/1000);last=ms;let t=ms/1000;if(!globalMode&&ms-lastPointer>2800&&!reduced){[tx,ty]=idleGaze(t)}[gx,gy]=stepGaze(gx,gy,tx,ty,dt);let op=reduced?1:openness(t),k=t-manual;if(k>=0&&k<.40)op=Math.min(op,k<.15?mix(1,.018,k/.15):mix(.018,1,(k-.15)/.25));ctx.fillStyle=palette[0];ctx.fillRect(0,0,WIDTH,HEIGHT);for(let r=0;r<H;r++)for(let c=0;c<W;c++){const [p,d]=sample(c,r,gx,gy,op);if(d)ctx.drawImage(tiles,p*CW,d*CH,CW,CH,c*CW,r*CH,CW,CH)}}requestAnimationFrame(frame);
 </script></body></html>
