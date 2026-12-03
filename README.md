@@ -2,13 +2,9 @@
 
 <img src="./assets/nocturne.svg" width="100%" alt="desv — Nocturne, cold stone, silver and burgundy lycoris" />
 
-<a href="https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html"><img src="./assets/witness.svg" width="100%" alt="The Witness — moving ASCII eye; click for interactive mode" /></a>
+<a href="https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html"><img src="./assets/witness-ascii.webp" width="100%" alt="The Witness — an animated silver and burgundy ASCII eye. Open to follow your pointer." /></a>
 
-<sub>THE WITNESS / 12,432 GLYPHS</sub>
-
-**[ENTER THE EYE ↗](https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html)** · [GitHub Pages](https://proximamuebal.github.io/proximamuebal/eye/) · [Windows desktop mode](./DESKTOP.md)
-
-<sub>Move your pointer anywhere in the demo. Browser tracks within the page; Windows mode tracks across the desktop. Preview served via raw.githack.com; no camera or recording.</sub>
+**[ENTER THE EYE ↗](https://raw.githack.com/proximamuebal/proximamuebal/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
 
 <img src="./assets/lycoris-divider.svg" width="100%" alt="" />
 
