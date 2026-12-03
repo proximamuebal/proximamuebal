@@ -2,7 +2,7 @@
 
 <img src="./assets/nocturne.svg" width="100%" alt="desv — Nocturne, cold stone and silver" />
 
-<a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-eye-60fps.webp" width="100%" alt="Crimson Eye — an animated red and white ASCII eye. Open to follow your pointer." /></a>
+<a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-eye-atmosphere.webp" width="100%" alt="Crimson Eye — an animated red and white ASCII eye. Open to follow your pointer." /></a>
 
 **[ENTER THE EYE ↗](https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
 
