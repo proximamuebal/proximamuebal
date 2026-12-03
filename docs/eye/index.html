@@ -50,7 +50,7 @@ const state = document.getElementById('state');
 const idleImage = document.getElementById('loop');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const centers = [[104, 68], [118, 68], [131, 66], [149, 65], [165, 65], [174, 66], [180, 79], [181, 96], [180, 108], [172, 124], [157, 129], [140, 134], [130, 135], [122, 128], [114, 106], [111, 96], [135, 86], [140, 88], [171, 115], [158, 103], [139, 92], [104, 107], [119, 78], [144, 61], [153, 59], [173, 83], [153, 119], [129, 114], [111, 113], [125, 105], [112, 127], [107, 135], [101, 64]];
-const blinkFrames = 7;
+const blinkFrames = 18;
 const columns = 6, tileWidth = 560, tileHeight = 360;
 const neutral = [140, 88];
 let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity;
@@ -61,9 +61,9 @@ const atlas = new Image();
 atlas.crossOrigin = 'anonymous';
 atlas.onload = () => { renderer = makeRenderer(); };
 atlas.onerror = () => { state.textContent = 'Pointer mode could not load'; };
-atlas.src = desktop ? local('crimson-poses.webp') : pinned + '/docs/eye/crimson-poses.webp';
+atlas.src = desktop ? local('crimson-poses-clean.webp') : pinned + '/docs/eye/crimson-poses-clean.webp';
 if (!reduced.matches) {
-  idleImage.src = desktop ? local('crimson-eye-loop.webp') : pinned + '/assets/crimson-eye-loop.webp';
+  idleImage.src = desktop ? local('crimson-eye-60fps.webp') : pinned + '/assets/crimson-eye-60fps.webp';
   idleImage.onerror = () => { idleImage.hidden = true; };
 }
 
@@ -150,10 +150,22 @@ function makeRenderer() {
   };
 }
 
-function pick(point) {
-  const best = centers.map(([x, y], i) => ({i, d: (x - point[0]) ** 2 + (y - point[1]) ** 2}))
-    .sort((a, b) => a.d - b.d).slice(0, 2);
-  return [best[0].i, best[1].i, best[0].d / Math.max(1, best[0].d + best[1].d)];
+function pick([x, y]) {
+  let first = 0, second = 0, nearest = Infinity, next = Infinity;
+  for (let i = 0; i < centers.length; i++) {
+    const [cx, cy] = centers[i];
+    const distance = (cx - x) ** 2 + (cy - y) ** 2;
+    if (distance < nearest) {
+      second = first;
+      next = nearest;
+      first = i;
+      nearest = distance;
+    } else if (distance < next) {
+      second = i;
+      next = distance;
+    }
+  }
+  return [first, second, nearest / Math.max(1, nearest + next)];
 }
 
 function aim(x, y) {
@@ -198,13 +210,13 @@ if (desktop) {
   }, 35);
 }
 
-let previous = 0;
+let previous = 0, paintedPoint, paintedBlink = -1;
 function frame(time) {
   requestAnimationFrame(frame);
   const dt = Math.min(96, time - previous);
   previous = time;
   if (!renderer) return;
-  const blink = Math.floor((time - lastBlink) / 45);
+  const blink = Math.floor((time - lastBlink) * 60 / 1000);
   const blinking = blink >= 0 && blink < blinkFrames;
   const following = desktop || time - lastMotion < 3500;
   const live = following || blinking || reduced.matches || !idleImage.naturalWidth;
@@ -214,10 +226,16 @@ function frame(time) {
   const easing = 1 - Math.exp(-dt / 58);
   current = current.map((value, i) => value + (next[i] - value) * easing);
   if (blinking) {
+    if (blink === paintedBlink) return;
+    paintedBlink = blink;
+    paintedPoint = undefined;
     const index = centers.length + blink;
     renderer(current, index, index, 0);
   } else {
+    paintedBlink = -1;
+    if (paintedPoint && Math.hypot(current[0] - paintedPoint[0], current[1] - paintedPoint[1]) < 0.02) return;
     renderer(current, ...pick(current));
+    paintedPoint = current;
   }
 }
 requestAnimationFrame(frame);

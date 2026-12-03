@@ -12,8 +12,8 @@ except Exception:
 ROOT = Path(__file__).resolve().parent
 HTML = (ROOT / "docs" / "eye" / "index.html").read_bytes()
 ASSETS = {
-    "/crimson-poses.webp": ROOT / "docs" / "eye" / "crimson-poses.webp",
-    "/crimson-eye-loop.webp": ROOT / "assets" / "crimson-eye-loop.webp",
+    "/crimson-poses-clean.webp": ROOT / "docs" / "eye" / "crimson-poses-clean.webp",
+    "/crimson-eye-60fps.webp": ROOT / "assets" / "crimson-eye-60fps.webp",
 }
 token = secrets.token_urlsafe(24)
 class Handler(http.server.BaseHTTPRequestHandler):
