@@ -229,7 +229,7 @@ let targetX = 0, targetY = 0, gazeX = 0, gazeY = 0;
 let lastPointer = -Infinity, manualBlink = -Infinity;
 let lastFrame = 0, paintedX, paintedY, paintedOpening;
 
-if (params.has('compact')) document.body.classList.add('compact');
+if (params.has('compact') || location.hash === '#compact') document.body.classList.add('compact');
 
 function aim(x, y) {
   const bounds = canvas.getBoundingClientRect();
@@ -246,7 +246,7 @@ window.addEventListener('pointerdown', event => aim(event.clientX, event.clientY
 document.getElementById('blink').onclick = () => { manualBlink = performance.now() / 1000; };
 document.getElementById('pop').onclick = () => {
   const url = new URL(location.href);
-  url.searchParams.set('compact', '1');
+  url.hash = 'compact';
   if (!window.open(url.href, 'crimson_eye', 'popup,width=560,height=490,resizable=yes')) {
     state.textContent = 'Allow popups to open the small window';
   }
