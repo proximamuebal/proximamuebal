@@ -6,7 +6,7 @@
 
 <sub>THE WITNESS / 12,432 GLYPHS</sub>
 
-**[INTERACTIVE EYE](https://proximamuebal.github.io/proximamuebal/eye/)** · [Standalone HTML](./docs/eye/index.html) · **[WINDOWS DESKTOP MODE](./DESKTOP.md)**
+**[INTERACTIVE EYE](https://proximamuebal.github.io/proximamuebal/eye/)** · [Standalone HTML](https://raw.githubusercontent.com/proximamuebal/proximamuebal/main/docs/eye/index.html) · **[WINDOWS DESKTOP MODE](./DESKTOP.md)**
 
 <sub>Browser: local pointer. Windows: desktop-wide pointer. No camera, no recording. Hosted demo requires Pages.</sub>
 
@@ -22,7 +22,7 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 <div align="center">
 
-<img src="https://skillicons.dev/icons?i=py,js,html,css,powershell,nodejs,sqlite,git,github,githubactions&amp;theme=dark&amp;perline=10" alt="Python, JavaScript, HTML, CSS, PowerShell, Node.js, SQLite, Git, GitHub, GitHub Actions" />
+<img src="./assets/language-icons.svg" width="640" alt="Python, JavaScript, HTML, CSS, PowerShell, Node.js, SQLite, Git, GitHub, GitHub Actions" />
 
 <br />
 
