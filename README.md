@@ -6,9 +6,9 @@
 
 <sub>THE WITNESS &nbsp; / &nbsp; 12,432 GLYPHS &nbsp; / &nbsp; I</sub>
 
-**[OPEN THE INTERACTIVE EYE](https://proximamuebal.github.io/proximamuebal/eye/)** &nbsp; · &nbsp; **[WINDOWS DESKTOP MODE](./DESKTOP.md)**
+**[OPEN THE INTERACTIVE EYE](https://proximamuebal.github.io/proximamuebal/eye/)** · [Download standalone HTML](https://raw.githubusercontent.com/proximamuebal/proximamuebal/main/docs/eye/index.html) &nbsp; · &nbsp; **[WINDOWS DESKTOP MODE](./DESKTOP.md)**
 
-<sub>Browser: local pointer. Windows companion: global desktop pointer, no camera or recording.</sub>
+<sub>Web demo requires GitHub Pages to be enabled; standalone HTML also works locally. Browser: local pointer. Windows companion: global desktop pointer, no camera or recording.</sub>
 
 </div>
 
