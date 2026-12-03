@@ -8,33 +8,25 @@
   :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080608; color: #decfd7; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
-  main { width: min(100%, 1030px, max(550px, calc((100svh - 92px) * 1.56))); padding: 12px; }
-  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; }
-  footer { flex-wrap: wrap; }
-  h1 { margin: 0; font: 400 clamp(18px, 3vw, 24px) Georgia, serif; }
-  button, a, small { color: #c3aebc; font: 11px/1.35 ui-monospace, monospace; }
-  button { padding: 6px 9px; background: #120b11; border: 1px solid #55404e; cursor: pointer; }
-  button:focus-visible, a:focus-visible { outline: 2px solid #c19cae; outline-offset: 3px; }
-  .stage { position: relative; aspect-ratio: 14 / 9; background: #0c080c; }
+  main { width: min(100%, 1100px, calc(100svh * 14 / 9)); padding: 0; }
+  .stage { position: relative; aspect-ratio: 14 / 9; background: #0c080c; overflow: hidden; cursor: crosshair; isolation: isolate; }
   canvas, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .stage img { pointer-events: none; }
   .stage[data-live] img { visibility: hidden; }
-  .compact main { width: 100%; padding: 6px; }
-  .compact #pop, .compact header a { display: none; }
-  @media (max-width: 580px) { main { padding: 8px; } }
+  .stage:focus-visible { outline: 1px solid #62545d; outline-offset: -1px; }
+  .stage::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: 3; background: radial-gradient(ellipse at 68% 29%, #ece5e9 0%, #a48b9b 13%, transparent 58%); opacity: 0; animation: glint 11.7s infinite; }
+  .stage img { animation: edge-breathe 7s ease-in-out infinite; }
+  @keyframes glint { 0%, 28%, 31%, 78%, 81%, 100% {opacity:0} 29% {opacity:.045} 30% {opacity:.015} 79% {opacity:.055} 80% {opacity:.018} }
+  @keyframes edge-breathe { 0%,100% {transform:scale(1.012) skewY(0deg)} 35% {transform:scale(1.019) skewY(.24deg)} 72% {transform:scale(1.014) skewY(-.21deg)} }
+  @media(prefers-reduced-motion: reduce) { .stage::after,.stage img {animation:none} }
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Crimson Eye</h1><a href="https://github.com/proximamuebal">desv ↗</a></header>
-  <div class="stage" id="stage" role="img" aria-label="Crimson ASCII eye">
+  <div class="stage" id="stage" role="img" aria-label="Crimson ASCII eye. Click to blink." tabindex="0">
     <canvas id="eye" width="840" height="540" aria-hidden="true"></canvas>
     <img id="loop" alt="" width="840" height="540">
   </div>
-  <footer>
-    <small id="state">Move your pointer or touch the eye</small>
-    <div><button id="blink" type="button">Blink</button> <button id="pop" type="button">Small window ↗</button></div>
-  </footer>
 </main>
 <script>
 'use strict';
@@ -46,21 +38,21 @@ const desktop = !!key && location.protocol === 'http:' && ['127.0.0.1', 'localho
 const local = file => '/' + file + '?key=' + encodeURIComponent(key);
 const canvas = document.getElementById('eye');
 const stage = document.getElementById('stage');
-const state = document.getElementById('state');
 const idleImage = document.getElementById('loop');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const canAnimate = () => !reduced.matches;
 const centers = [[104, 68], [118, 68], [131, 66], [149, 65], [165, 65], [174, 66], [180, 79], [181, 96], [180, 108], [172, 124], [157, 129], [140, 134], [130, 135], [122, 128], [114, 106], [111, 96], [135, 86], [140, 88], [171, 115], [158, 103], [139, 92], [104, 107], [119, 78], [144, 61], [153, 59], [173, 83], [153, 119], [129, 114], [111, 113], [125, 105], [112, 127], [107, 135], [101, 64]];
 const blinkFrames = 18;
 const columns = 6, tileWidth = 560, tileHeight = 360;
 const neutral = [140, 88];
-let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity;
+let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity, nextBlink = 3200;
 let renderer;
 if (params.has('compact') || location.hash === '#compact') document.body.classList.add('compact');
 
 const atlas = new Image();
 atlas.crossOrigin = 'anonymous';
 atlas.onload = () => { renderer = makeRenderer(); };
-atlas.onerror = () => { state.textContent = 'Pointer mode could not load'; };
+atlas.onerror = () => { console.warn('Pointer atlas could not load'); };
 atlas.src = desktop ? local('crimson-poses-clean.webp') : pinned + '/docs/eye/crimson-poses-clean.webp';
 if (!reduced.matches) {
   idleImage.src = desktop ? local('crimson-eye-60fps.webp') : pinned + '/assets/crimson-eye-60fps.webp';
@@ -71,10 +63,20 @@ function makeRenderer() {
   const gl = canvas.getContext('webgl', {alpha: false});
   if (!gl) {
     const context = canvas.getContext('2d');
-    return (_, first, second, blend) => {
+    return (_, first, second, blend, motion = 0) => {
       const pose = blend < 0.5 ? first : second;
       context.drawImage(atlas, pose % columns * tileWidth, Math.floor(pose / columns) * tileHeight,
         tileWidth, tileHeight, 0, 0, canvas.width, canvas.height);
+      if (motion) {
+        const w = canvas.width, h = canvas.height;
+        for (let y = 0; y < h; y += 8) {
+          const sy = pose % columns * tileWidth;
+          const yy = Math.floor(pose / columns) * tileHeight + y / h * tileHeight;
+          const d = Math.sin(motion * .9 + y / h * 5) * 2.2;
+          const edge = Math.abs(y / h - .5) * 2;
+          context.drawImage(atlas, sy, yy, tileWidth, Math.min(8,h-y)/h*tileHeight, -3+d*edge, y, w+6, Math.min(8,h-y));
+        }
+      }
     };
   }
   const compile = (type, source) => {
@@ -98,6 +100,7 @@ function makeRenderer() {
     uniform vec2 firstTile, secondTile;
     uniform vec2 firstShift, secondShift;
     uniform float weight;
+    uniform float motion;
     varying vec2 uv;
 
     vec3 pose(vec2 tile, vec2 shift) {
@@ -106,7 +109,13 @@ function makeRenderer() {
       float arc = sqrt(max(0., 1. - 1.2 * x * x));
       float middle = .48 + .11 * x;
       float aperture = min(uv.y - (middle - .30 * arc), (middle + .29 * arc) - uv.y);
-      vec2 p = clamp(uv + shift * smoothstep(.015, .18, aperture), .0015, .9985);
+      // The eyelids and surrounding grain breathe independently of the pupil.
+      float outer = 1. - smoothstep(-.075, .14, aperture);
+      float breath = sin(motion * 1.25) * .0032;
+      vec2 drift = vec2(sin(motion * .83 + uv.y * 8.) * .003,
+                        sin(motion * 1.13 + uv.x * 6.) * .0045 + breath * (uv.y - .48));
+      if (motion == 0.) drift = vec2(0.);
+      vec2 p = clamp(uv + drift * outer + shift * smoothstep(.015, .18, aperture), .0015, .9985);
       return texture2D(frames, tile + region * p).rgb;
     }
     void main() {
@@ -134,7 +143,7 @@ function makeRenderer() {
   gl.viewport(0, 0, canvas.width, canvas.height);
 
   const region = [tileWidth / atlas.width, tileHeight / atlas.height];
-  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight']
+  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight', 'motion']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform2fv(uniforms.region, region);
   function source(index, point, tile, shift) {
@@ -142,14 +151,28 @@ function makeRenderer() {
     const [x,y] = centers[index] ?? point;
     gl.uniform2f(shift, (x - point[0]) / 280, (y - point[1]) / 180);
   }
-  return (point, first, second, blend) => {
+  return (point, first, second, blend, motion = 0) => {
     source(first, point, uniforms.firstTile, uniforms.firstShift);
     source(second, point, uniforms.secondTile, uniforms.secondShift);
     gl.uniform1f(uniforms.weight, blend);
+    gl.uniform1f(uniforms.motion, motion);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 }
 
+/* LOGIC START */
+function blinkIndex(time, start) {
+  const frame = Math.floor((time - start) * 60 / 1000);
+  return frame >= 0 && frame < blinkFrames ? frame : -1;
+}
+function blinkInterval(time) {
+  // A quiet, irregular rhythm, not a periodic strobe.
+  return 3200 + (0.5 + 0.5 * Math.sin(time / 987)) * 2200;
+}
+function easePoint(current, target, dt) {
+  const easing = 1 - Math.exp(-Math.max(0, Math.min(96, dt)) / 58);
+  return current.map((v, i) => v + (target[i] - v) * easing);
+}
 function pick([x, y]) {
   let first = 0, second = 0, nearest = Infinity, next = Infinity;
   for (let i = 0; i < centers.length; i++) {
@@ -168,6 +191,7 @@ function pick([x, y]) {
   return [first, second, nearest / Math.max(1, nearest + next)];
 }
 
+/* LOGIC END */
 function aim(x, y) {
   const box = stage.getBoundingClientRect();
   const dx = (x - box.left) / box.width * 2 - 1;
@@ -179,17 +203,20 @@ function aim(x, y) {
 
 window.addEventListener('pointermove', e => aim(e.clientX, e.clientY), {passive: true});
 window.addEventListener('pointerdown', e => aim(e.clientX, e.clientY), {passive: true});
-document.getElementById('blink').onclick = () => { lastBlink = performance.now(); };
-document.getElementById('pop').onclick = () => {
-  const url = new URL(location.href);
-  url.hash = 'compact';
-  if (!window.open(url.href, 'crimson_eye', 'popup,width=560,height=434,resizable=yes')) {
-    state.textContent = 'Allow popups to open the small window';
+stage.addEventListener('pointerdown', e => {
+  aim(e.clientX, e.clientY);
+  lastBlink = performance.now();
+  nextBlink = lastBlink + 3200;
+}, {passive: true});
+stage.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    lastBlink = performance.now();
+    nextBlink = lastBlink + 3200;
   }
-};
+});
 
 if (desktop) {
-  state.textContent = 'Desktop pointer';
   let pending = false;
   setInterval(async () => {
     if (pending) return;
@@ -201,41 +228,37 @@ if (desktop) {
       const border = Math.max(0, (outerWidth - innerWidth) / 2);
       const chrome = Math.max(0, outerHeight - innerHeight - border);
       aim(x - screenX - border, y - screenY - chrome);
-      state.textContent = 'Desktop pointer';
-    } catch {
-      state.textContent = 'Desktop pointer unavailable';
+      } catch {
+      // Local bridge may be temporarily unavailable.
     } finally {
       pending = false;
     }
   }, 35);
 }
 
-let previous = 0, paintedPoint, paintedBlink = -1;
+let previous = 0;
 function frame(time) {
   requestAnimationFrame(frame);
   const dt = Math.min(96, time - previous);
   previous = time;
   if (!renderer) return;
-  const blink = Math.floor((time - lastBlink) * 60 / 1000);
-  const blinking = blink >= 0 && blink < blinkFrames;
   const following = desktop || time - lastMotion < 3500;
+  if (canAnimate() && time >= nextBlink) {
+    lastBlink = time;
+    nextBlink = time + blinkInterval(time);
+  }
+  const blink = blinkIndex(time, lastBlink);
+  const blinking = blink >= 0;
   const live = following || blinking || reduced.matches || !idleImage.naturalWidth;
   stage.toggleAttribute('data-live', live);
   if (!live) return;
-  const next = following ? target : neutral;
-  const easing = 1 - Math.exp(-dt / 58);
-  current = current.map((value, i) => value + (next[i] - value) * easing);
+  current = easePoint(current, following ? target : neutral, dt);
+  const motion = canAnimate() ? time / 1000 : 0;
   if (blinking) {
-    if (blink === paintedBlink) return;
-    paintedBlink = blink;
-    paintedPoint = undefined;
     const index = centers.length + blink;
-    renderer(current, index, index, 0);
+    renderer(current, index, index, 0, motion);
   } else {
-    paintedBlink = -1;
-    if (paintedPoint && Math.hypot(current[0] - paintedPoint[0], current[1] - paintedPoint[1]) < 0.02) return;
-    renderer(current, ...pick(current));
-    paintedPoint = current;
+    renderer(current, ...pick(current), motion);
   }
 }
 requestAnimationFrame(frame);

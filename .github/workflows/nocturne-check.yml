@@ -17,4 +17,4 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - run: node --test tests/eye.test.mjs
       - run: python3 -m py_compile crimson_eye.py
-      - run: python3 -c "import xml.etree.ElementTree as E; [E.parse('assets/'+p) for p in ['nocturne.svg','witness.svg','lycoris-divider.svg']]"
+      - run: python3 -c "import xml.etree.ElementTree as E; [E.parse('assets/'+p) for p in ['nocturne.svg','witness.svg','language-icons.svg']]"
