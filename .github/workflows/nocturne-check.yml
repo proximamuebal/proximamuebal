@@ -1,0 +1,20 @@
+name: Verify Nocturne
+on:
+  push:
+    paths:
+      - 'docs/**'
+      - 'tests/**'
+      - 'crimson_eye.py'
+      - 'assets/**'
+      - '.github/workflows/nocturne-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - run: node --test tests/eye.test.mjs
+      - run: python3 -m py_compile crimson_eye.py
+      - run: python3 -c "import xml.etree.ElementTree as E; [E.parse('assets/'+p) for p in ['nocturne.svg','witness.svg','lycoris-divider.svg']]"
