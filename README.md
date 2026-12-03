@@ -48,6 +48,14 @@ The implementation repositories are private. This profile showcases the engineer
 
 ## GitHub activity
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/contributions-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/contributions-light.svg" />
+  <img src="./assets/contributions-light.svg" width="100%" alt="Animated snake traversing the GitHub contribution calendar" />
+</picture>
+
+<sub>Contribution animation refreshed daily by GitHub Actions. Light and dark themes are supported.</sub>
+
 [View repositories](https://github.com/proximamuebal?tab=repositories) · [View contribution calendar](https://github.com/proximamuebal#contribution-graph)
 
 GitHub's contribution calendar below reflects activity visible to each visitor.
