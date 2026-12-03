@@ -24,3 +24,6 @@ assert.doesNotMatch(readme,/lycoris/i);
 assert.match(readme,/https:\/\/t\.me\/dddeeesssvv/);
 assert.match(readme,/Discord-proxx1ma/);
 console.log('PASS: existing atlas, pointer click, autonomous blink, motion interpolation, contacts, no buttons or flowers');
+
+assert.match(html,/pointerPresent \|\| time - lastMotion/);
+assert.match(html,/following && time >= nextBlink/);

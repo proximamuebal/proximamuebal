@@ -45,7 +45,7 @@ const centers = [[104, 68], [118, 68], [131, 66], [149, 65], [165, 65], [174, 66
 const blinkFrames = 18;
 const columns = 6, tileWidth = 560, tileHeight = 360;
 const neutral = [140, 88];
-let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity, nextBlink = 3200;
+let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity, nextBlink = 3200, pointerPresent = false;
 let renderer;
 if (params.has('compact') || location.hash === '#compact') document.body.classList.add('compact');
 
@@ -201,7 +201,8 @@ function aim(x, y) {
   lastMotion = performance.now();
 }
 
-window.addEventListener('pointermove', e => aim(e.clientX, e.clientY), {passive: true});
+window.addEventListener('pointermove', e => { pointerPresent = true; aim(e.clientX, e.clientY); }, {passive: true});
+document.documentElement.addEventListener('pointerleave', () => { pointerPresent = false; });
 window.addEventListener('pointerdown', e => aim(e.clientX, e.clientY), {passive: true});
 stage.addEventListener('pointerdown', e => {
   aim(e.clientX, e.clientY);
@@ -228,7 +229,7 @@ if (desktop) {
       const border = Math.max(0, (outerWidth - innerWidth) / 2);
       const chrome = Math.max(0, outerHeight - innerHeight - border);
       aim(x - screenX - border, y - screenY - chrome);
-      } catch {
+    } catch {
       // Local bridge may be temporarily unavailable.
     } finally {
       pending = false;
@@ -242,8 +243,8 @@ function frame(time) {
   const dt = Math.min(96, time - previous);
   previous = time;
   if (!renderer) return;
-  const following = desktop || time - lastMotion < 3500;
-  if (canAnimate() && time >= nextBlink) {
+  const following = desktop || pointerPresent || time - lastMotion < 3500;
+  if (canAnimate() && following && time >= nextBlink) {
     lastBlink = time;
     nextBlink = time + blinkInterval(time);
   }

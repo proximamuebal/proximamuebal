@@ -1,0 +1,30 @@
+name: Render Crimson Atmosphere
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/crimson_atmosphere.py'
+      - '.github/workflows/crimson-atmosphere.yml'
+permissions:
+  contents: write
+concurrency:
+  group: crimson-atmosphere
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - run: python3 -m pip install 'Pillow>=11,<13'
+      - run: python3 tools/crimson_atmosphere.py
+      - name: Publish only after validation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -c "from pathlib import Path; p=Path('README.md'); p.write_text(p.read_text().replace('./assets/crimson-eye-60fps.webp','./assets/crimson-eye-atmosphere.webp'))"
+          git add assets/crimson-eye-atmosphere.webp README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish enhanced Crimson Eye loop"
+          git pull --rebase
+          git push
