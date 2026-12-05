@@ -1,18 +1,20 @@
 <div align="center">
 
-<img src="./assets/nocturne.svg" width="100%" alt="desv — Nocturne, cold stone and silver" />
+<img src="./assets/ossuary.svg" width="100%" alt="desv — Ossuary, fractured stone and iron" />
 
 <a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-eye-atmosphere.webp" width="100%" alt="Crimson Eye — an animated red and white ASCII eye. Open to follow your pointer." /></a>
 
-**[ENTER THE EYE ↗](https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
+**[THE WITNESS — OPEN INTERACTIVE EYE ↗](https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
 
 </div>
 
-### About
+<img src="./assets/iron-divider.svg" width="100%" alt="" />
+
+### I · About
 
 I build practical systems for automation, API integrations, data reconciliation and browser-based interactive experiences.
 
-### Languages & tools
+### II · Languages & tools
 
 <div align="center">
 
@@ -26,7 +28,9 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 </div>
 
-### Selected work
+<img src="./assets/iron-divider.svg" width="100%" alt="" />
+
+### III · Selected work
 
 | Field | What I build |
 | :--- | :--- |
@@ -36,7 +40,7 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 <sub>Implementation repositories and operational data remain private.</sub>
 
-### Contact
+### IV · Contact
 
 <div align="center">
 
@@ -47,7 +51,9 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 </div>
 
-### Activity
+<img src="./assets/iron-divider.svg" width="100%" alt="" />
+
+### V · Activity
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/contributions-dark.svg" />
