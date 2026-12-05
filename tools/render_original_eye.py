@@ -19,15 +19,19 @@ masks=np.stack(masks)
 lut={str(g):i for i,g in enumerate(RAMP_INK)}
 frames=[]
 count=360
-durations=[round((i+1)*1000/60)-round(i*1000/60) for i in range(count)]
-for i in range(count):
+# Hold the exact neutral gaze; render every 60 Hz exposure of the blink.
+# This avoids downloading hundreds of almost identical frames in README.
+indices=[0,*range(187,204),204]
+# Round cumulative timestamps, not individual intervals.
+durations=[round(j*1000/60)-round(i*1000/60) for i,j in zip(indices,indices[1:]+[count])]
+for i in indices:
     t=i/60
     b=(t-3.1)/.28
     blink=0
     if 0<=b<1:
         blink=math.sin(b/.37*math.pi/2) if b<.37 else 1. if b<.50 else math.sin((1-b)/.50*math.pi/2)
-    yaw=.009*math.sin(2*math.pi*t/6)+.003*math.sin(2*math.pi*7*t/6)
-    pitch=.006*math.cos(2*math.pi*t/6)+.002*math.cos(2*math.pi*5*t/6)
+    yaw=0.0
+    pitch=0.0
     chars,rgb=e.render_frame(t,yaw,pitch,1.12,.72*(1-blink),0)
     idx=np.vectorize(lut.__getitem__,otypes=[np.uint8])(chars)
     alpha=masks[idx][...,None]
@@ -39,11 +43,13 @@ dest=root/'assets/crimson-original.webp'
 frames[0].save(dest,save_all=True,append_images=frames[1:],duration=durations,loop=0,quality=90,method=3)
 with Image.open(dest) as im:
     assert im.size==(1008,740)
-    assert 350<=im.n_frames<=count, im.n_frames  # WebP may coalesce identical adjacent exposures
+    assert 12<=im.n_frames<=len(indices), im.n_frames
     timing=[]
     for i in range(im.n_frames):
         im.seek(i);im.load();timing.append(im.info.get('duration'))
     assert sum(timing)==6000,timing
-    assert max(timing)<=34, max(timing)
+    assert max(timing[1:-1])<=34, timing
+    assert timing[0]>=3000 and timing[-1]>=2500, timing
+    assert dest.stat().st_size<4_000_000, dest.stat().st_size
     encoded=im.n_frames
-print(f'PASS: {count} rendered frames, {encoded} encoded exposures, 60 FPS timeline, {dest.stat().st_size} bytes')
+print(f'PASS: 6s fixed gaze, {encoded} encoded exposures, 60 Hz blink timeline, {dest.stat().st_size} bytes')
