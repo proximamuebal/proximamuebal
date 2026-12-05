@@ -1,10 +1,12 @@
 <div align="center">
 
-<img src="./assets/iron-vigil.svg" width="100%" alt="desv — Iron Vigil, engraved silver and burgundy" />
+<img src="./assets/crimson-wordmark.svg" width="100%" alt="desv — Crimson, xerox engraved silver" />
 
-<a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-eye-atmosphere.webp" width="100%" alt="Crimson Eye — an animated red and white ASCII eye. Open to follow your pointer." /></a>
+<a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-original-preview.jpg" width="100%" alt="Crimson ASCII Eye — original spherical engine by larp.archive. Open to follow your pointer." /></a>
 
-**[THE WITNESS — OPEN INTERACTIVE EYE ↗](https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
+**[OPEN THE EYE ↗](https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html)** · [Windows desktop mode](./DESKTOP.md)
+
+<sub>Crimson ASCII Eye by [larp.archive](https://github.com/Deathmetal-1/crimson-ascii-eye), MIT. GPU and profile adaptations.</sub>
 
 </div>
 

@@ -1,33 +1,10 @@
-name: Publish The Witness
+name: Legacy eye checks (archived)
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'docs/**'
-      - 'tests/**'
-      - '.github/workflows/witness.yml'
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  publish:
+  archived:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - run: node --test tests/eye.test.mjs
-      - run: python3 -m py_compile crimson_eye.py
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - run: echo "Replaced by original-eye.yml"

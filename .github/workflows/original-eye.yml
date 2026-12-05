@@ -1,0 +1,47 @@
+name: Rebuild original Crimson Eye
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crimson_eye.py'
+      - 'tools/render_original_eye.py'
+      - 'tests/original_eye*'
+      - 'docs/eye/index.html'
+      - '.github/workflows/original-eye.yml'
+permissions:
+  contents: write
+concurrency:
+  group: original-eye
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - run: python3 -m pip install numpy pillow
+      - run: python3 tests/original_eye_test.py
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/original_eye_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-eye-browser
+          path: eye-browser.png
+          if-no-files-found: ignore
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - run: python3 -m pip install numpy pillow
+      - run: python3 tests/original_eye_test.py
+      - run: python3 tools/render_original_eye.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -c "from pathlib import Path; p=Path('README.md'); p.write_text(p.read_text().replace('./assets/crimson-original-preview.jpg','./assets/crimson-original.webp'))"
+          git add assets/crimson-original.webp README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish 60 FPS loop rendered by original spherical engine"
+          git pull --rebase
+          git push

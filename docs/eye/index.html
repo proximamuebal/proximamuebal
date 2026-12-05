@@ -1,278 +1,165 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crimson Eye · desv</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crimson Eye · desv</title>
 <style>
-  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080608; color: #decfd7; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
-  main { width: min(100%, 1100px, calc(100svh * 14 / 9)); padding: 0; }
-  .stage { position: relative; aspect-ratio: 14 / 9; background: #0c080c; overflow: hidden; cursor: crosshair; isolation: isolate; }
-  canvas, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .stage img { pointer-events: none; }
-  .stage[data-live] img { visibility: hidden; }
-  .stage:focus-visible { outline: 1px solid #62545d; outline-offset: -1px; }
-  .stage::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: 3; background: radial-gradient(ellipse at 68% 29%, #ece5e9 0%, #a48b9b 13%, transparent 58%); opacity: 0; animation: glint 11.7s infinite; }
-  .stage img { animation: edge-breathe 7s ease-in-out infinite; }
-  @keyframes glint { 0%, 28%, 31%, 78%, 81%, 100% {opacity:0} 29% {opacity:.045} 30% {opacity:.015} 79% {opacity:.055} 80% {opacity:.018} }
-  @keyframes edge-breathe { 0%,100% {transform:scale(1.012) skewY(0deg)} 35% {transform:scale(1.019) skewY(.24deg)} 72% {transform:scale(1.014) skewY(-.21deg)} }
-  @media(prefers-reduced-motion: reduce) { .stage::after,.stage img {animation:none} }
-</style>
-</head>
-<body>
-<main>
-  <div class="stage" id="stage" role="img" aria-label="Crimson ASCII eye. Click to blink." tabindex="0">
-    <canvas id="eye" width="840" height="540" aria-hidden="true"></canvas>
-    <img id="loop" alt="" width="840" height="540">
-  </div>
-</main>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030304;display:grid;place-items:center;color:#bbb;font:12px monospace}canvas{display:block;width:min(100vw,136.216vh);height:auto;max-height:100vh;aspect-ratio:1008/740;image-rendering:pixelated;touch-action:none;cursor:crosshair}#fallback{max-width:90%;line-height:1.6;text-align:center}a{color:#a76a70}
+</style></head><body>
+<canvas id="eye" width="1008" height="740" aria-label="Interactive crimson ASCII eye; click to blink and glitch" role="img"></canvas><div id="fallback" hidden></div>
 <script>
+/* Crimson ASCII Eye by larp.archive, MIT. GPU port of the original Python
+   spherical raycast, iris/skin texture, 3-tone shading and spring physics.
+   Full license: LICENSE.crimson-eye in repository. No captured pose atlas. */
 'use strict';
-
-const pinned = 'https://raw.githubusercontent.com/proximamuebal/proximamuebal/main';
-const params = new URLSearchParams(location.search);
-const key = params.get('key');
-const desktop = !!key && location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
-const local = file => '/' + file + '?key=' + encodeURIComponent(key);
-const canvas = document.getElementById('eye');
-const stage = document.getElementById('stage');
-const idleImage = document.getElementById('loop');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const canAnimate = () => !reduced.matches;
-const centers = [[104, 68], [118, 68], [131, 66], [149, 65], [165, 65], [174, 66], [180, 79], [181, 96], [180, 108], [172, 124], [157, 129], [140, 134], [130, 135], [122, 128], [114, 106], [111, 96], [135, 86], [140, 88], [171, 115], [158, 103], [139, 92], [104, 107], [119, 78], [144, 61], [153, 59], [173, 83], [153, 119], [129, 114], [111, 113], [125, 105], [112, 127], [107, 135], [101, 64]];
-const blinkFrames = 18;
-const columns = 6, tileWidth = 560, tileHeight = 360;
-const neutral = [140, 88];
-let target = neutral, current = neutral, lastMotion = -Infinity, lastBlink = -Infinity, nextBlink = 3200, pointerPresent = false;
-let renderer;
-if (params.has('compact') || location.hash === '#compact') document.body.classList.add('compact');
-
-const atlas = new Image();
-atlas.crossOrigin = 'anonymous';
-atlas.onload = () => { renderer = makeRenderer(); };
-atlas.onerror = () => { console.warn('Pointer atlas could not load'); };
-atlas.src = desktop ? local('crimson-poses-clean.webp') : pinned + '/docs/eye/crimson-poses-clean.webp';
-if (!reduced.matches) {
-  idleImage.src = desktop ? local('crimson-eye-60fps.webp') : pinned + '/assets/crimson-eye-atmosphere.webp';
-  idleImage.onerror = () => { idleImage.hidden = true; };
+const C=168,R=74,W=1008,H=740,CW=6,CH=10;
+const RAMP=" .,:;!/|\\~+-=?*#%@MW&8$";
+const canvas=document.getElementById('eye');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const testMode=new URLSearchParams(location.search).has('test');
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:testMode});
+if(!gl){canvas.hidden=true;let f=document.getElementById('fallback');f.hidden=false;f.innerHTML='WebGL 2 is unavailable. <a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/compat.html">Open the original Canvas version</a>.';}
+else init();
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function hash(x,y,s){return .5+.5*(Math.sin(x*2.3+y*3.1+s)*.45+Math.cos(x*5.7-y*4.9+s*1.6)*.3+Math.sin(x*13.1+y*11.7-s*2.1)*.15+Math.cos(x*27.3-y*23.9+s*.7)*.10)}
+function makeTexture(){
+ const size=512, out=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/(size-1),v=y/(size-1),du=u-.5,dv=v-.5,rad=Math.hypot(du,dv),ang=Math.atan2(dv,du);
+  const n1=hash(u*6.5,v*6.5,1.3),n2=hash(u*14,v*14,3.7),n3=hash(u*29,v*29,7.1),fbm=.52*n1+.32*n2+.16*n3;
+  const rays=.48*Math.abs(Math.sin(ang*8+n1*1.4))**3+.36*Math.abs(Math.cos(ang*15-rad*18))**4+.28*Math.abs(Math.sin(ang*27+Math.sin(rad*22)*1.8))**2;
+  const ip=clamp(.28+.52*fbm+.42*rays-.38*Math.exp(-((rad-.17)**2)/.008),0,1);
+  const cheek=Math.exp(-((u-.26)**2/.08+(v-.78)**2/.06))*.42, brow=Math.exp(-((u-.72)**2/.10+(v-.22)**2/.05))*.24;
+  const skin=clamp(fbm*.88+cheek+brow-.16,0,1),k=smooth(.38,.30,rad);
+  const a=[clamp(.42+.58*ip,0,1),clamp((ip-.24)*1.05,0,1),clamp((ip-.22)*1.08,0,1)];
+  const b=[clamp(skin*1.12,0,1),clamp((skin-.28)*1.25,0,1),clamp((skin-.26)*1.25,0,1)];
+  const i=(y*size+x)*4;for(let j=0;j<3;j++)out[i+j]=Math.round(255*(a[j]*k+b[j]*(1-k)));out[i+3]=255;
+ }return out;
 }
-
-function makeRenderer() {
-  const gl = canvas.getContext('webgl', {alpha: false});
-  if (!gl) {
-    const context = canvas.getContext('2d');
-    return (_, first, second, blend, motion = 0, glitch = 0) => {
-      const pose = blend < 0.5 ? first : second;
-      context.drawImage(atlas, pose % columns * tileWidth, Math.floor(pose / columns) * tileHeight,
-        tileWidth, tileHeight, 0, 0, canvas.width, canvas.height);
-      if (motion) {
-        const w = canvas.width, h = canvas.height;
-        for (let y = 0; y < h; y += 8) {
-          const sy = pose % columns * tileWidth;
-          const yy = Math.floor(pose / columns) * tileHeight + y / h * tileHeight;
-          const d = Math.sin(motion * .9 + y / h * 5) * 2.2 + glitch * (Math.floor(y / 40) % 4 === 1 ? 7 : 0);
-          const edge = Math.abs(y / h - .5) * 2;
-          context.drawImage(atlas, sy, yy, tileWidth, Math.min(8,h-y)/h*tileHeight, -3+d*edge, y, w+6, Math.min(8,h-y));
-        }
-      }
-    };
-  }
-  const compile = (type, source) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-    return shader;
-  };
-  const vertex = compile(gl.VERTEX_SHADER, `
-    attribute vec2 position;
-    varying vec2 uv;
-    void main() {
-      uv = vec2((position.x + 1.) * .5, (1. - position.y) * .5);
-      gl_Position = vec4(position, 0., 1.);
-    }`);
-  const fragment = compile(gl.FRAGMENT_SHADER, `
-    precision highp float;
-    uniform sampler2D frames;
-    uniform vec2 region;
-    uniform vec2 firstTile, secondTile;
-    uniform vec2 firstShift, secondShift;
-    uniform float weight;
-    uniform float motion;
-    uniform float glitch;
-    varying vec2 uv;
-
-    vec3 pose(vec2 tile, vec2 shift) {
-      // Preserve the skin and lids while aligning nearby recorded pupils.
-      float x = 2. * uv.x - 1.;
-      float arc = sqrt(max(0., 1. - 1.2 * x * x));
-      float middle = .48 + .11 * x;
-      float aperture = min(uv.y - (middle - .30 * arc), (middle + .29 * arc) - uv.y);
-      // The eyelids and surrounding grain breathe independently of the pupil.
-      float outer = 1. - smoothstep(-.075, .14, aperture);
-      float breath = sin(motion * 1.25) * .0032;
-      vec2 drift = vec2(sin(motion * .83 + uv.y * 8.) * .003,
-                        sin(motion * 1.13 + uv.x * 6.) * .0045 + breath * (uv.y - .48));
-      if (motion == 0.) drift = vec2(0.);
-      float strip = step(.72, fract(floor(uv.y * 19.) * .618));
-      vec2 tear = vec2(glitch * strip * .009 * sin(floor(uv.y * 19.) * 4.1), 0.);
-      vec2 p = clamp(uv + tear + drift * outer + shift * smoothstep(.015, .18, aperture), .0015, .9985);
-      return texture2D(frames, tile + region * p).rgb;
-    }
-    void main() {
-      gl_FragColor = vec4(mix(pose(firstTile, firstShift), pose(secondTile, secondShift), weight), 1.);
-    }`);
-  const program = gl.createProgram();
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'position');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-
-  const region = [tileWidth / atlas.width, tileHeight / atlas.height];
-  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight', 'motion', 'glitch']
-    .map(name => [name, gl.getUniformLocation(program, name)]));
-  gl.uniform2fv(uniforms.region, region);
-  function source(index, point, tile, shift) {
-    gl.uniform2f(tile, index % columns * region[0], Math.floor(index / columns) * region[1]);
-    const [x,y] = centers[index] ?? point;
-    gl.uniform2f(shift, (x - point[0]) / 280, (y - point[1]) / 180);
-  }
-  return (point, first, second, blend, motion = 0, glitch = 0) => {
-    source(first, point, uniforms.firstTile, uniforms.firstShift);
-    source(second, point, uniforms.secondTile, uniforms.secondShift);
-    gl.uniform1f(uniforms.weight, blend);
-    gl.uniform1f(uniforms.motion, motion);
-    gl.uniform1f(uniforms.glitch, glitch);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  };
+const vertex=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID==1)?3.:-1.,(gl_VertexID==2)?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
+const model=`#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D ink;
+uniform float time,yaw,pitch,pupil,lid,threat,glitch;
+out vec4 frag;
+float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float n(float x,float y,float s){return .5+.5*(sin(x*2.3+y*3.1+s)*.45+cos(x*5.7-y*4.9+s*1.6)*.30+sin(x*13.1+y*11.7-s*2.1)*.15+cos(x*27.3-y*23.9+s*.7)*.10);}
+float rand(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
+vec3 sampleInk(float u,float v){ivec2 p=ivec2(clamp(vec2(u,v)*511.,vec2(0),vec2(511)));return texelFetch(ink,p,0).rgb;}
+vec3 eyeAt(vec2 cell){
+ float ax=(cell.x/167.*2.-1.)*(168.*.667/74.), ay=cell.y/73.*2.-1.;
+ float nx=ax/1.18,ny=ay/1.18,nz=sqrt(max(0.,1.18*1.18-ax*ax-ay*ay))/1.18;
+ float cy=cos(-yaw),sy=sin(-yaw),cp=cos(pitch),sp=sin(pitch);
+ float x1=nx*cy+nz*sy,z1=-nx*sy+nz*cy,y2=ny*cp-z1*sp,z2=ny*sp+z1*cp;
+ float proj=.54/max(.35,z2+.5),du=x1*proj,dv=y2*proj,rad=length(vec2(du,dv)),ang=atan(dv,du);
+ float outer=.34,pr=.135*pupil;
+ float rw=rad<outer?rad*(1.+ss(outer,.06,rad)*(1./max(.48,pupil)-1.)*.52):rad;
+ vec3 ref=sampleInk(.5+cos(ang)*rw,.5+sin(ang)*rw);
+ float refLum=dot(ref,vec3(.30,.59,.11));
+ float veins=pow(abs(sin(ang*14.+sin(rad*22.)*2.2)),9.)*ss(outer,outer+.20,rad);
+ float splat=n((.5+du)*22.,(.5+dv)*22.,3.1);
+ bool dots=splat>.87||(abs(sin((.5+dv)*95.+cos((.5+du)*12.)))>.96&&splat>.62);
+ float sh=clamp(.95-(rad-outer)*1.15-.18*(1.-nz),.22,1.);
+ vec3 sclera=dots?vec3(.02):clamp(vec3(sh+veins*.40,sh*(1.-veins*.88),sh*(1.-veins*.90)),0.,1.);
+ float shard=pow(abs(sin(ang*7.+.35)),10.)*.85+pow(abs(cos(ang*13.-.8)),14.)*.70+pow(abs(sin(ang*23.+rad*18.)),6.)*.45;
+ float rim=exp(-pow(rad-(outer-.055),2.)/.0022)*(.45+.85*n(ang*4.5,rad*20.,1.7));
+ float iw=clamp((refLum>.42?.88:0.)+shard*.72+rim*.78,0.,1.);
+ float fib=.42+.58*abs(sin(ang*28.+sin(rad*25.)*1.6));
+ float ic=clamp((.52+.55*ref.r+.38*fib)*(1.+.45*threat),0.,1.);
+ vec3 iris=clamp(vec3(max(ic*.95,iw),iw*.95+ic*.12,iw*.96+ic*.14),0.,1.);
+ if(rad>=outer-.032&&rad<outer+.014)iris*=vec3(.22,.06,.06);
+ vec3 eye=rad>=outer?sclera:(rad<pr?vec3(.01):iris);
+ float s1=exp(-(pow(ax+.18-yaw*.45,2.)+pow(ay+.16-pitch*.45,2.))/.0055);
+ float s2=.85*exp(-(pow(ax-.24-yaw*.35,2.)+pow(ay-.12-pitch*.35,2.))/.0025);
+ eye=clamp(eye+min(1.,s1+s2)*.98,0.,1.);
+ float tx=ax*.97+ay*.20,ty=-ax*.20+ay*.97,arch=pow(clamp(1.-pow(tx/1.46,2.),0.,1.),.70);
+ float baseline=pitch*.32*.48,upper=baseline-lid*.92*arch,lower=baseline+lid*.80*arch;
+ bool inside=lid>.012&&ty>upper&&ty<lower&&abs(tx)<1.46;
+ float ls=ss(0.,.14,ty-upper)*ss(0.,.06,lower-ty);
+ eye*=vec3(.28+.72*ls,.16+.84*ls,.16+.84*ls);
+ vec3 skinRef=sampleInk(.5+ax*.34,.5+ay*.45+(.72-lid)*.22*sign(ty-(upper+lower)*.5));
+ float sl=clamp(.35*skinRef.r+.50*skinRef.g+.35*n(ax*7.,ay*8.,2.4),0.,1.);
+ vec3 skin=sl>.62?vec3(.92,.88,.90):(sl>.22?vec3(clamp(sl*1.15*(1.+.25*threat),.30,.85),sl*.16,sl*.18):vec3(.03,.02,.02));
+ float lu=sin(tx*24.+sin(ty*15.)*2.1)+.6*cos(tx*43.-ty*10.);
+ float ll=sin(tx*20.-cos(ty*13.)*1.8)+.55*cos(tx*39.+ty*9.);
+ bool inkU=ty<=upper+.05&&ty>upper-.40&&abs(tx)<1.42&&lu>.28+(upper-ty)*1.9;
+ bool inkL=ty>=lower-.04&&ty<lower+.32&&abs(tx)<1.40&&ll>.38+(ty-lower)*2.2;
+ bool border=abs(ty-upper)<.048||abs(ty-lower)<.036;
+ return ((inkU||inkL||border)&&abs(tx)<1.46)?vec3(.02,.01,.01):(inside?eye:skin);
 }
-
-/* LOGIC START */
-function glitchEnvelope(time) {
-  // One short, low-luminance displacement per 18 seconds; no strobe.
-  const phase = ((time % 18000) + 18000) % 18000;
-  return Math.max(0, 1 - Math.abs(phase - 11540) / 120);
+void main(){
+ vec2 cell=vec2(floor(gl_FragCoord.x),73.-floor(gl_FragCoord.y));
+ float stepT=floor(time*48.);
+ float rowRand=rand(vec2(cell.y,stepT+61.));
+ bool tear=glitch>.05&&rowRand<(.06+.16*glitch);
+ float offset=tear?floor((rand(vec2(cell.y+17.,stepT))-.5)*34.*glitch):0.;
+ vec2 source=vec2(mod(cell.x+offset+168.,168.),cell.y);
+ vec3 rgb=eyeAt(source);
+ if(glitch>.05){vec3 red=eyeAt(vec2(mod(source.x-3.+168.,168.),source.y));rgb.r=red.r;if(tear&&mod(cell.y,3.)==0.)rgb.r=min(1.,rgb.r+.32*glitch);}
+ float grain=(rand(source+vec2(666.,7.))-.5)*.12;
+ float density=clamp(max(max(rgb.r,rgb.g),rgb.b)+grain*.6,0.,1.);
+ float glyph=density>.10?floor(density*float(RAMP_LENGTH-1)):0.;
+ rgb=floor(clamp(rgb,0.,1.)*255./16.)*16./255.;
+ if(glyph<1.)rgb=vec3(0);
+ frag=vec4(rgb,glyph/255.);
+}`.replace('RAMP_LENGTH',String(RAMP.length));
+const composite=`#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D cells,glyphs;out vec4 frag;
+void main(){
+ ivec2 px=ivec2(int(gl_FragCoord.x),739-int(gl_FragCoord.y));
+ ivec2 c=ivec2(px.x/6,px.y/10);
+ vec4 d=texelFetch(cells,ivec2(c.x,73-c.y),0);
+ int i=int(floor(d.a*255.+.5));
+ float mask=texelFetch(glyphs,ivec2(i*6+px.x%6,px.y%10),0).r;
+ frag=vec4(mix(vec3(3.,3.,4.)/255.,d.rgb,mask),1.);
+}`;
+function init(){
+ try{
+  gl.disable(gl.DITHER);gl.disable(gl.BLEND);
+  function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+  function program(fs){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+  const p=program(model),q=program(composite);
+  gl.bindVertexArray(gl.createVertexArray());
+  function texture(w,h,data){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);return t}
+  const ink=texture(512,512,makeTexture()),cells=texture(C,R,null);
+  const glyphCanvas=document.createElement('canvas');glyphCanvas.width=RAMP.length*CW;glyphCanvas.height=CH;
+  const cx=glyphCanvas.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,glyphCanvas.width,CH);
+  cx.font='bold 10px Consolas, "DejaVu Sans Mono", "Courier New", monospace';cx.textBaseline='top';cx.fillStyle='#fff';
+  for(let i=1;i<RAMP.length;i++){cx.save();cx.beginPath();cx.rect(i*CW,0,CW,CH);cx.clip();cx.fillText(RAMP[i],i*CW,0);cx.restore()}
+  const glyphs=texture(glyphCanvas.width,CH,new Uint8Array(cx.getImageData(0,0,glyphCanvas.width,CH).data));
+  const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,cells,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete cell framebuffer');
+  const U=Object.fromEntries(['time','yaw','pitch','pupil','lid','threat','glitch','ink'].map(k=>[k,gl.getUniformLocation(p,k)]));
+  const Q=Object.fromEntries(['cells','glyphs'].map(k=>[k,gl.getUniformLocation(q,k)]));
+  let mx=0,my=0,yaw=0,pitch=0,vy=0,vp=0,pupil=1.12,click=0,glitch=0,blink=-1,nextBlink=3.2;
+  let prev=performance.now(),start=prev,frames=0;
+  function pointer(x,y){const b=canvas.getBoundingClientRect();mx=clamp((x-b.left)/b.width*2-1,-1,1);my=clamp((y-b.top)/b.height*2-1,-1,1)}
+  window.addEventListener('pointermove',e=>pointer(e.clientX,e.clientY),{passive:true});
+  canvas.addEventListener('pointerdown',e=>{pointer(e.clientX,e.clientY);blink=0;click=1;glitch=reduced.matches?0:.85;nextBlink=(performance.now()-start)/1000+3.4},{passive:true});
+  window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();blink=0}});
+  function render(now){
+   requestAnimationFrame(render);
+   const dt=clamp((now-prev)/1000,.001,.035),t=(now-start)/1000;prev=now;
+   const sx=reduced.matches?0:.014*Math.sin(t*7.3)+.008*Math.cos(t*17.1);
+   const sy=reduced.matches?0:.010*Math.cos(t*6.1)+.006*Math.sin(t*14.9);
+   const dy=clamp(mx*.56+sx,-.62,.62),dp=clamp(my*.44+sy,-.46,.46);
+   vy+=((dy-yaw)*78-vy*14.5)*dt;vp+=((dp-pitch)*78-vp*14.5)*dt;yaw+=vy*dt;pitch+=vp*dt;
+   const prox=clamp(1-Math.hypot(mx,my)/.85,0,1),threat=clamp(prox*.85+click*.9,0,1.2);
+   pupil+=(clamp(1.12-.46*prox-.25*click,.42,1.12)-pupil)*Math.min(1,dt*11);
+   if(!reduced.matches&&t>nextBlink&&blink<0){blink=0;nextBlink=t+3.4+(Math.sin(t*2.1)+1)*1.3}
+   let closure=0;if(blink>=0){blink+=dt;if(blink<.28){const u=blink/.28;closure=u<.37?Math.sin(u/.37*Math.PI/2):u<.50?1:Math.sin((1-u)/.50*Math.PI/2)}else blink=-1}
+   const lid=clamp((.72-.14*click-.06*prox)*(1-closure),0,.88);
+   click=Math.max(0,click-dt*2.2);glitch=Math.max(0,glitch-dt*3.5);
+   gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,C,R);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ink);gl.uniform1i(U.ink,0);
+   for(const [k,v] of Object.entries({time:t,yaw,pitch,pupil,lid,threat,glitch}))gl.uniform1f(U[k],v);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   gl.useProgram(q);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,cells);gl.uniform1i(Q.cells,0);
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,glyphs);gl.uniform1i(Q.glyphs,1);
+   gl.drawArrays(gl.TRIANGLES,0,3);frames++;
+   if(testMode)window.eyeState={yaw,pitch,pupil,lid,glitch,frames,renderer:'webgl2',cells:C*R};
+  }requestAnimationFrame(render);
+ }catch(e){canvas.hidden=true;const f=document.getElementById('fallback');f.hidden=false;f.textContent='Eye renderer could not initialize: '+e.message;console.error(e)}
 }
-function blinkIndex(time, start) {
-  const frame = Math.floor((time - start) * 60 / 1000);
-  return frame >= 0 && frame < blinkFrames ? frame : -1;
-}
-function blinkInterval(time) {
-  // A quiet, irregular rhythm, not a periodic strobe.
-  return 3200 + (0.5 + 0.5 * Math.sin(time / 987)) * 2200;
-}
-function easePoint(current, target, dt) {
-  const easing = 1 - Math.exp(-Math.max(0, Math.min(96, dt)) / 58);
-  return current.map((v, i) => v + (target[i] - v) * easing);
-}
-function pick([x, y]) {
-  let first = 0, second = 0, nearest = Infinity, next = Infinity;
-  for (let i = 0; i < centers.length; i++) {
-    const [cx, cy] = centers[i];
-    const distance = (cx - x) ** 2 + (cy - y) ** 2;
-    if (distance < nearest) {
-      second = first;
-      next = nearest;
-      first = i;
-      nearest = distance;
-    } else if (distance < next) {
-      second = i;
-      next = distance;
-    }
-  }
-  return [first, second, nearest / Math.max(1, nearest + next)];
-}
-
-/* LOGIC END */
-function aim(x, y) {
-  const box = stage.getBoundingClientRect();
-  const dx = (x - box.left) / box.width * 2 - 1;
-  const dy = (y - box.top) / box.height * 2 - 1;
-  const limit = Math.max(1, Math.hypot(dx, dy));
-  target = [140 + 38 * dx / limit, 89 + 40 * dy / limit];
-  lastMotion = performance.now();
-}
-
-window.addEventListener('pointermove', e => { pointerPresent = true; aim(e.clientX, e.clientY); }, {passive: true});
-document.documentElement.addEventListener('pointerleave', () => { pointerPresent = false; });
-window.addEventListener('pointerdown', e => aim(e.clientX, e.clientY), {passive: true});
-stage.addEventListener('pointerdown', e => {
-  aim(e.clientX, e.clientY);
-  lastBlink = performance.now();
-  nextBlink = lastBlink + 3200;
-}, {passive: true});
-stage.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    lastBlink = performance.now();
-    nextBlink = lastBlink + 3200;
-  }
-});
-
-if (desktop) {
-  let pending = false;
-  setInterval(async () => {
-    if (pending) return;
-    pending = true;
-    try {
-      const response = await fetch(local('cursor'), {cache:'no-store'});
-      if (!response.ok) throw Error('Pointer unavailable');
-      const {x, y} = await response.json();
-      const border = Math.max(0, (outerWidth - innerWidth) / 2);
-      const chrome = Math.max(0, outerHeight - innerHeight - border);
-      aim(x - screenX - border, y - screenY - chrome);
-    } catch {
-      // Local bridge may be temporarily unavailable.
-    } finally {
-      pending = false;
-    }
-  }, 35);
-}
-
-let previous = 0;
-function frame(time) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(96, time - previous);
-  previous = time;
-  if (!renderer) return;
-  const following = desktop || pointerPresent || time - lastMotion < 3500;
-  if (canAnimate() && following && time >= nextBlink) {
-    lastBlink = time;
-    nextBlink = time + blinkInterval(time);
-  }
-  const blink = blinkIndex(time, lastBlink);
-  const blinking = blink >= 0;
-  const live = following || blinking || reduced.matches || !idleImage.naturalWidth;
-  stage.toggleAttribute('data-live', live);
-  if (!live) return;
-  current = easePoint(current, following ? target : neutral, dt);
-  const motion = canAnimate() ? time / 1000 : 0;
-  const glitch = !blinking && canAnimate() ? glitchEnvelope(time) : 0;
-  if (blinking) {
-    const index = centers.length + blink;
-    renderer(current, index, index, 0, motion);
-  } else {
-    renderer(current, ...pick(current), motion, glitch);
-  }
-}
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+</script></body></html>
