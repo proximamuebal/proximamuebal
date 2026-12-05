@@ -26,8 +26,8 @@ for i in range(count):
     blink=0
     if 0<=b<1:
         blink=math.sin(b/.37*math.pi/2) if b<.37 else 1. if b<.50 else math.sin((1-b)/.50*math.pi/2)
-    yaw=.009*math.sin(2*math.pi*t/6)
-    pitch=.006*math.cos(2*math.pi*t/6)
+    yaw=.009*math.sin(2*math.pi*t/6)+.003*math.sin(2*math.pi*7*t/6)
+    pitch=.006*math.cos(2*math.pi*t/6)+.002*math.cos(2*math.pi*5*t/6)
     chars,rgb=e.render_frame(t,yaw,pitch,1.12,.72*(1-blink),0)
     idx=np.vectorize(lut.__getitem__,otypes=[np.uint8])(chars)
     alpha=masks[idx][...,None]
@@ -39,9 +39,11 @@ dest=root/'assets/crimson-original.webp'
 frames[0].save(dest,save_all=True,append_images=frames[1:],duration=durations,loop=0,quality=90,method=3)
 with Image.open(dest) as im:
     assert im.size==(1008,740)
-    assert im.n_frames==count, im.n_frames
+    assert 350<=im.n_frames<=count, im.n_frames  # WebP may coalesce identical adjacent exposures
     timing=[]
     for i in range(im.n_frames):
         im.seek(i);im.load();timing.append(im.info.get('duration'))
     assert sum(timing)==6000,timing
-print(f'PASS: {count} original-engine frames, 60 FPS timing, {dest.stat().st_size} bytes')
+    assert max(timing)<=34, max(timing)
+    encoded=im.n_frames
+print(f'PASS: {count} rendered frames, {encoded} encoded exposures, 60 FPS timeline, {dest.stat().st_size} bytes')
