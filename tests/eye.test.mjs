@@ -32,7 +32,7 @@ assert.equal(e.glitchEnvelope(0),0);
 assert.equal(e.glitchEnvelope(11400),0);
 assert.ok(e.glitchEnvelope(11540)>.8);
 assert.equal(e.glitchEnvelope(11700),0);
-assert.equal(e.glitchEnvelope(29500),0);
+assert.equal(e.glitchEnvelope(29400),0);
 assert.equal(e.glitchEnvelope(29540),e.glitchEnvelope(11540));
 assert.match(html,/!blinking && canAnimate\(\)/);
 assert.match(readme,/assets\/iron-vigil\.svg/);
