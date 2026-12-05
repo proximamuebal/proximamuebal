@@ -15,6 +15,15 @@ def envelope(t, total):
     # Two soft, short highlights per loop, at most 5.5% extra luminance.
     return sum(a * math.exp(-((u-c)/w)**2) for c,w,a in ((.27,.010,.042),(.76,.013,.055)))
 
+def glitch_amount(t, total):
+    # A single restrained 150 ms displacement, away from the seam.
+    center = total * .66
+    return max(0., 1. - abs(t-center)/75.) if total > 1000 else 0.
+
+assert glitch_amount(0, 9000) == 0
+assert glitch_amount(5940, 9000) == 1
+assert glitch_amount(6100, 9000) == 0
+
 def mesh_for(w,h,t,total):
     phase = 2*math.pi*t/max(total,1)
     def point(x,y):
@@ -45,6 +54,16 @@ with Image.open(src) as source:
         breathing=.008*math.sin(2*math.pi*t/total)
         if abs(pulse+breathing)>.0005:
             warped=ImageEnhance.Brightness(warped).enhance(1+pulse+breathing)
+        # Short horizontal displacement without color splitting or brightness flashes.
+        g = glitch_amount(t, total)
+        if g > 0:
+            for k, fraction in enumerate((.19, .43, .76)):
+                y = round(h * fraction)
+                end = min(h, y + max(2, round(h * .013)))
+                dx = round(w * .009 * g) * (-1 if k % 2 else 1)
+                if dx:
+                    band = warped.crop((0,y,w,end))
+                    warped.paste(ImageChops.offset(band, dx, 0), (0,y))
         frames.append(warped)
         t+=duration
     frames[0].save(dst,save_all=True,append_images=frames[1:],duration=durations,loop=0,quality=88,method=3)

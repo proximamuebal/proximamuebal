@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/ossuary.svg" width="100%" alt="desv — Ossuary, fractured stone and iron" />
+<img src="./assets/iron-vigil.svg" width="100%" alt="desv — Iron Vigil, engraved silver and burgundy" />
 
 <a href="https://htmlpreview.github.io/?https://github.com/proximamuebal/proximamuebal/blob/main/docs/eye/index.html"><img src="./assets/crimson-eye-atmosphere.webp" width="100%" alt="Crimson Eye — an animated red and white ASCII eye. Open to follow your pointer." /></a>
 
@@ -18,13 +18,13 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 <div align="center">
 
-<img src="./assets/language-icons.svg" width="640" alt="Python, JavaScript, HTML, CSS, PowerShell, Node.js, SQLite, Git, GitHub, GitHub Actions" />
+<img src="./assets/language-icons-mono.svg" width="640" alt="Python, JavaScript, HTML, CSS, PowerShell, Node.js, SQLite, Git, GitHub, GitHub Actions" />
 
 <br />
 
-<img src="https://img.shields.io/badge/Google%20Apps%20Script-242126?style=flat-square&amp;logo=googleappsscript&amp;logoColor=c5c1ca" alt="Google Apps Script" />
-<img src="https://img.shields.io/badge/SVG-242126?style=flat-square&amp;logo=svg&amp;logoColor=c5c1ca" alt="SVG" />
-<img src="https://img.shields.io/badge/REST%20%2F%20JSON-242126?style=flat-square&amp;logo=json&amp;logoColor=c5c1ca" alt="REST / JSON" />
+<img src="https://img.shields.io/badge/Google%20Apps%20Script-242126?style=flat-square&amp;logo=googleappsscript&amp;logoColor=d1cdd4" alt="Google Apps Script" />
+<img src="https://img.shields.io/badge/SVG-242126?style=flat-square&amp;logo=svg&amp;logoColor=d1cdd4" alt="SVG" />
+<img src="https://img.shields.io/badge/REST%20%2F%20JSON-242126?style=flat-square&amp;logo=json&amp;logoColor=d1cdd4" alt="REST / JSON" />
 
 </div>
 
@@ -44,8 +44,8 @@ I build practical systems for automation, API integrations, data reconciliation 
 
 <div align="center">
 
-[![Telegram](https://img.shields.io/badge/Telegram-dddeeesssvv-242126?style=flat-square&logo=telegram&logoColor=d6d3db)](https://t.me/dddeeesssvv)
-[![Discord](https://img.shields.io/badge/Discord-proxx1ma-242126?style=flat-square&logo=discord&logoColor=d6d3db)](https://discord.com/app)
+[![Telegram](https://img.shields.io/badge/Telegram-dddeeesssvv-242126?style=flat-square&logo=telegram&logoColor=d1cdd4)](https://t.me/dddeeesssvv)
+[![Discord](https://img.shields.io/badge/Discord-proxx1ma-242126?style=flat-square&logo=discord&logoColor=d1cdd4)](https://discord.com/app)
 
 <sub>Discord username: `proxx1ma`</sub>
 

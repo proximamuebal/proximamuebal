@@ -55,7 +55,7 @@ atlas.onload = () => { renderer = makeRenderer(); };
 atlas.onerror = () => { console.warn('Pointer atlas could not load'); };
 atlas.src = desktop ? local('crimson-poses-clean.webp') : pinned + '/docs/eye/crimson-poses-clean.webp';
 if (!reduced.matches) {
-  idleImage.src = desktop ? local('crimson-eye-60fps.webp') : pinned + '/assets/crimson-eye-60fps.webp';
+  idleImage.src = desktop ? local('crimson-eye-60fps.webp') : pinned + '/assets/crimson-eye-atmosphere.webp';
   idleImage.onerror = () => { idleImage.hidden = true; };
 }
 
@@ -63,7 +63,7 @@ function makeRenderer() {
   const gl = canvas.getContext('webgl', {alpha: false});
   if (!gl) {
     const context = canvas.getContext('2d');
-    return (_, first, second, blend, motion = 0) => {
+    return (_, first, second, blend, motion = 0, glitch = 0) => {
       const pose = blend < 0.5 ? first : second;
       context.drawImage(atlas, pose % columns * tileWidth, Math.floor(pose / columns) * tileHeight,
         tileWidth, tileHeight, 0, 0, canvas.width, canvas.height);
@@ -72,7 +72,7 @@ function makeRenderer() {
         for (let y = 0; y < h; y += 8) {
           const sy = pose % columns * tileWidth;
           const yy = Math.floor(pose / columns) * tileHeight + y / h * tileHeight;
-          const d = Math.sin(motion * .9 + y / h * 5) * 2.2;
+          const d = Math.sin(motion * .9 + y / h * 5) * 2.2 + glitch * (Math.floor(y / 40) % 4 === 1 ? 7 : 0);
           const edge = Math.abs(y / h - .5) * 2;
           context.drawImage(atlas, sy, yy, tileWidth, Math.min(8,h-y)/h*tileHeight, -3+d*edge, y, w+6, Math.min(8,h-y));
         }
@@ -101,6 +101,7 @@ function makeRenderer() {
     uniform vec2 firstShift, secondShift;
     uniform float weight;
     uniform float motion;
+    uniform float glitch;
     varying vec2 uv;
 
     vec3 pose(vec2 tile, vec2 shift) {
@@ -115,7 +116,9 @@ function makeRenderer() {
       vec2 drift = vec2(sin(motion * .83 + uv.y * 8.) * .003,
                         sin(motion * 1.13 + uv.x * 6.) * .0045 + breath * (uv.y - .48));
       if (motion == 0.) drift = vec2(0.);
-      vec2 p = clamp(uv + drift * outer + shift * smoothstep(.015, .18, aperture), .0015, .9985);
+      float strip = step(.72, fract(floor(uv.y * 19.) * .618));
+      vec2 tear = vec2(glitch * strip * .009 * sin(floor(uv.y * 19.) * 4.1), 0.);
+      vec2 p = clamp(uv + tear + drift * outer + shift * smoothstep(.015, .18, aperture), .0015, .9985);
       return texture2D(frames, tile + region * p).rgb;
     }
     void main() {
@@ -143,7 +146,7 @@ function makeRenderer() {
   gl.viewport(0, 0, canvas.width, canvas.height);
 
   const region = [tileWidth / atlas.width, tileHeight / atlas.height];
-  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight', 'motion']
+  const uniforms = Object.fromEntries(['region', 'firstTile', 'secondTile', 'firstShift', 'secondShift', 'weight', 'motion', 'glitch']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform2fv(uniforms.region, region);
   function source(index, point, tile, shift) {
@@ -151,16 +154,22 @@ function makeRenderer() {
     const [x,y] = centers[index] ?? point;
     gl.uniform2f(shift, (x - point[0]) / 280, (y - point[1]) / 180);
   }
-  return (point, first, second, blend, motion = 0) => {
+  return (point, first, second, blend, motion = 0, glitch = 0) => {
     source(first, point, uniforms.firstTile, uniforms.firstShift);
     source(second, point, uniforms.secondTile, uniforms.secondShift);
     gl.uniform1f(uniforms.weight, blend);
     gl.uniform1f(uniforms.motion, motion);
+    gl.uniform1f(uniforms.glitch, glitch);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 }
 
 /* LOGIC START */
+function glitchEnvelope(time) {
+  // One short, low-luminance displacement per 18 seconds; no strobe.
+  const phase = ((time % 18000) + 18000) % 18000;
+  return Math.max(0, 1 - Math.abs(phase - 11540) / 120);
+}
 function blinkIndex(time, start) {
   const frame = Math.floor((time - start) * 60 / 1000);
   return frame >= 0 && frame < blinkFrames ? frame : -1;
@@ -255,11 +264,12 @@ function frame(time) {
   if (!live) return;
   current = easePoint(current, following ? target : neutral, dt);
   const motion = canAnimate() ? time / 1000 : 0;
+  const glitch = !blinking && canAnimate() ? glitchEnvelope(time) : 0;
   if (blinking) {
     const index = centers.length + blink;
     renderer(current, index, index, 0, motion);
   } else {
-    renderer(current, ...pick(current), motion);
+    renderer(current, ...pick(current), motion, glitch);
   }
 }
 requestAnimationFrame(frame);

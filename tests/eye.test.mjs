@@ -9,7 +9,7 @@ assert.match(html,/stage\.addEventListener\('pointerdown'/);
 assert.match(html,/nextBlink = time \+ blinkInterval\(time\)/);
 assert.match(html,/drift \* outer/);
 const logic=html.match(/\/\* LOGIC START \*\/([\s\S]*?)\/\* LOGIC END \*\//)[1];
-const c={};vm.createContext(c);vm.runInContext('const blinkFrames=18, centers=[[140,88],[178,89],[102,89]];'+logic+';globalThis.e={blinkIndex,blinkInterval,easePoint,pick}',c);
+const c={};vm.createContext(c);vm.runInContext('const blinkFrames=18, centers=[[140,88],[178,89],[102,89]];'+logic+';globalThis.e={blinkIndex,blinkInterval,easePoint,pick,glitchEnvelope}',c);
 const e=c.e;
 assert.equal(e.blinkIndex(999,1000),-1);
 assert.equal(e.blinkIndex(1000,1000),0);
@@ -27,3 +27,17 @@ console.log('PASS: existing atlas, pointer click, autonomous blink, motion inter
 
 assert.match(html,/pointerPresent \|\| time - lastMotion/);
 assert.match(html,/following && time >= nextBlink/);
+
+assert.equal(e.glitchEnvelope(0),0);
+assert.equal(e.glitchEnvelope(11400),0);
+assert.ok(e.glitchEnvelope(11540)>.8);
+assert.equal(e.glitchEnvelope(11700),0);
+assert.equal(e.glitchEnvelope(29500),0);
+assert.equal(e.glitchEnvelope(29540),e.glitchEnvelope(11540));
+assert.match(html,/!blinking && canAnimate\(\)/);
+assert.match(readme,/assets\/iron-vigil\.svg/);
+assert.match(readme,/assets\/language-icons-mono\.svg/);
+const banner=readFileSync(new URL('../assets/iron-vigil.svg',import.meta.url),'utf8');
+assert.doesNotMatch(banner,/<ellipse\b/);
+assert.match(banner,/font-family="Georgia, 'Times New Roman', serif"/);
+console.log('PASS: rare bounded glitches, Iron Vigil and monochrome icons');
